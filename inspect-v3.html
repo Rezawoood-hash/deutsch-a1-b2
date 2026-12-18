@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+
+<title>Babalulue Inspector V3</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #10071f;
+  color: #f5f3ff;
+  font-family: Tahoma, sans-serif;
+  padding: 14px;
+  margin: auto;
+  max-width: 900px;
+  line-height: 1.9;
+}
+
+h1 {
+  font-size: 22px;
+  color: #c4b5fd;
+  margin-bottom: 4px;
+}
+
+h2 {
+  font-size: 16px;
+  color: #ddd6fe;
+}
+
+.card {
+  background: #211337;
+  border: 1px solid #493169;
+  border-radius: 16px;
+  padding: 15px;
+  margin: 15px 0;
+}
+
+button {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  border: none;
+  border-radius: 12px;
+  background: #7c3aed;
+  color: white;
+  font-size: 15px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:active {
+  background: #5b21b6;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  height: 180px;
+  background: #080411;
+  color: #86efac;
+  border: 1px solid #594078;
+  border-radius: 10px;
+  padding: 10px;
+  direction: ltr;
+  text-align: left;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+
+#status {
+  color: #fbbf24;
+  font-size: 15px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+#error {
+  color: #fca5a5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  direction: ltr;
+  text-align: left;
+  font-size: 13px;
+}
+
+#log {
+  font-size: 13px;
+  color: #a7f3d0;
+  white-space: pre-wrap;
+}
+
+small {
+  color: #b4a4cb;
+}
+
+progress {
+  width: 100%;
+  height: 20px;
+  accent-color: #a78bfa;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🔍 Babalulue Inspector</h1>
+
+<small>Version 3.0 — Android Edition</small>
+
+<div class="card">
+
+<div id="status">
+⏳ در انتظار اجرای JavaScript...
+</div>
+
+<progress id="progress" max="10" value="0">
+</progress>
+
+<div id="log"></div>
+
+<pre id="error"></pre>
+
+<button id="retry" onclick="location.reload()">
+🔄 اجرای مجدد
+</button>
+
+</div>
+
+<div id="reports"></div>
+
+<script>
+window.addEventListener("error", function(e) {
+  var box = document.getElementById("error");
+  var status = document.getElementById("status");
+
+  status.textContent = "❌ خطای JavaScript";
+
+  box.textContent =
+    "ERROR: " + e.message +
+    "\nLine: " + e.lineno +
+    "\nColumn: " + e.colno;
+});
+
+window.addEventListener(
+  "unhandledrejection",
+  function(e) {
+    document.getElementById("status").textContent =
+      "❌ خطای اجرای عملیات";
+
+    document.getElementById("error").textContent =
+      String(e.reason);
+  }
+);
+
+document.getElementById("status").textContent =
+  "✅ JavaScript فعال است";
+</script>
+
+<script>
+(function(){
+
+"use strict";
+
+var reports = document.getElementById("reports");
+var statusBox = document.getElementById("status");
+var logBox = document.getElementById("log");
+var errorBox = document.getElementById("error");
+var progressBar = document.getElementById("progress");
+
+var reportCount = 0;
+var failedCount = 0;
+
+var BASE =
+  "https://raw.githubusercontent.com/" +
+  "Rezawoood-hash/deutsch-a1-b2/main/";
+
+function log(message) {
+  logBox.textContent += message + "\n";
+}
+
+function status(message, value) {
+  statusBox.textContent = message;
+
+  if (typeof value === "number") {
+    progressBar.value = value;
+  }
+}
+
+function report(title, data) {
+
+  reportCount++;
+
+  var number = reportCount;
+
+  var text = typeof data === "string"
+    ? data
+    : JSON.stringify(data, null, 2);
+
+  var box = document.createElement("div");
+  box.className = "card";
+
+  var heading = document.createElement("h2");
+  heading.textContent =
+    "گزارش " + number + " — " + title;
+
+  var info = document.createElement("small");
+  info.textContent =
+    text.length.toLocaleString() + " کاراکتر";
+
+  var area = document.createElement("textarea");
+  area.value = text;
+  area.readOnly = true;
+  area.spellcheck = false;
+
+  var copy = document.createElement("button");
+  copy.textContent =
+    "📋 کپی گزارش " + number;
+
+  copy.onclick = async function() {
+
+    try {
+
+      await navigator.clipboard.writeText(
+        area.value
+      );
+
+      copy.textContent = "✅ کپی شد";
+
+    } catch (e) {
+
+      area.focus();
+      area.select();
+
+      try {
+
+        var success =
+          document.execCommand("copy");
+
+        copy.textContent = success
+          ? "✅ کپی شد"
+          : "متن انتخاب شد؛ Copy بزن";
+
+      } catch (err) {
+
+        copy.textContent =
+          "متن انتخاب شد؛ Copy بزن";
+
+      }
+    }
+  };
+
+  var save = document.createElement("button");
+
+  save.textContent =
+    "💾 دانلود فایل متنی گزارش " + number;
+
+  save.style.background = "#0f766e";
+
+  save.onclick = function() {
+
+    var blob = new Blob(
+      [area.value],
+      {type: "text/plain;charset=utf-8"}
+    );
+
+    var url = URL.createObjectURL(blob);
+
+    var a = document.createElement("a");
+
+    a.href = url;
+
+    a.download =
+      "Babalulue-Report-" + number + ".txt";
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    a.remove();
+
+    setTimeout(function(){
+      URL.revokeObjectURL(url);
+    }, 3000);
+  };
+
+  box.appendChild(heading);
+  box.appendChild(info);
+  box.appendChild(area);
+  box.appendChild(copy);
+  box.appendChild(save);
+
+  reports.appendChild(box);
+}
+
+async function downloadFile(name) {
+
+  var urls = [
+    BASE + name,
+    "./" + name
+  ];
+
+  var errors = [];
+
+  for (var i = 0; i < urls.length; i++) {
+
+    var controller = new AbortController();
+
+    var timer = setTimeout(
+      function() {
+        controller.abort();
+      },
+      25000
+    );
+
+    try {
+
+      var response = await fetch(
+        urls[i],
+        {
+          cache: "no-store",
+          credentials: "omit",
+          signal: controller.signal
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          "HTTP " + response.status
+        );
+      }
+
+      var buffer = await response.arrayBuffer();
+
+      if (buffer.byteLength === 0) {
+        throw new Error("Empty file");
+      }
+
+      log(
+        "✅ " + name +
+        " — " +
+        buffer.byteLength.toLocaleString() +
+        " bytes — " +
+        (i === 0 ? "GitHub Raw" : "GitHub Pages")
+      );
+
+      return buffer;
+
+    } catch (e) {
+
+      errors.push(String(e));
+
+    } finally {
+
+      clearTimeout(timer);
+
+    }
+  }
+
+  throw new Error(
+    name + ": " + errors.join(" / ")
+  );
+}
+
+async function readText(name) {
+
+  var buffer = await downloadFile(name);
+
+  return new TextDecoder("utf-8").decode(buffer);
+}
+
+async function readLevel(level) {
+
+  var name =
+    "data-" + level.toLowerCase() + ".bin";
+
+  var buffer = await downloadFile(name);
+
+  var bytes = new Uint8Array(buffer);
+
+  var gzip =
+    bytes.length >= 2 &&
+    bytes[0] === 31 &&
+    bytes[1] === 139;
+
+  var data;
+
+  if (gzip) {
+
+    if (
+      typeof DecompressionStream === "undefined"
+    ) {
+
+      throw new Error(
+        "GZIP unsupported. Update Chrome."
+      );
+    }
+
+    var stream = new Blob([bytes])
+      .stream()
+      .pipeThrough(
+        new DecompressionStream("gzip")
+      );
+
+    data = await new Response(stream).json();
+
+  } else {
+
+    data = JSON.parse(
+      new TextDecoder("utf-8").decode(bytes)
+    );
+
+  }
+
+  if (
+    !Array.isArray(data.K) ||
+    !Array.isArray(data.R)
+  ) {
+
+    throw new Error(
+      "Invalid database format: " + level
+    );
+  }
+
+  var rows = data.R.map(function(row){
+
+    var item = {};
+
+    for (var j = 0; j < row.length; j++) {
+
+      if (
+        row[j] !== null &&
+        row[j] !== undefined
+      ) {
+
+        item[data.K[j]] = row[j];
+
+      }
+    }
+
+    return item;
+  });
+
+  return {
+    keys: data.K,
+    rows: rows,
+    gzip: gzip,
+    bytes: bytes.length
+  };
+}
+
+function countBy(rows, key) {
+
+  var result = Object.create(null);
+
+  rows.forEach(function(item){
+
+    var value = item[key];
+
+    var name =
+      value === undefined ||
+      value === null
+      ? "EMPTY"
+      : String(value);
+
+    result[name] =
+      (result[name] || 0) + 1;
+
+  });
+
+  return result;
+}
+
+function normalize(value) {
+
+  return String(
+    value === undefined ||
+    value === null
+      ? ""
+      : value
+  )
+  .normalize("NFC")
+  .trim()
+  .replace(/\s+/g, " ")
+  .toLocaleLowerCase("de-DE");
+}
+
+function audit(rows) {
+
+  var ids = new Map();
+
+  var exact = new Map();
+
+  var normalized = new Map();
+
+  var missingId = 0;
+  var missingMeaning = 0;
+  var missingExample = 0;
+  var missingTranslation = 0;
+  var missingLemma = 0;
+  var uniqueFlag = 0;
+
+  function add(map, key, id) {
+
+    if (!map.has(key)) {
+      map.set(key, []);
+    }
+
+    map.get(key).push(id);
+
+  }
+
+  rows.forEach(function(x){
+
+    if (x.id) {
+      add(ids, x.id, x.id);
+    } else {
+      missingId++;
+    }
+
+    if (!x.mn) missingMeaning++;
+
+    if (!x.ex) missingExample++;
+
+    if (!x.exf) missingTranslation++;
+
+    if (!x.lm) missingLemma++;
+
+    if (x.uq) uniqueFlag++;
+
+    var key = [
+      x.lm || "",
+      x.k || "",
+      x.a || ""
+    ].join("|");
+
+    var norm = [
+      normalize(x.lm),
+      normalize(x.k),
+      normalize(x.a)
+    ].join("|");
+
+    add(exact, key, x.id);
+
+    add(normalized, norm, x.id);
+
+  });
+
+  function duplicateGroups(map) {
+
+    return Array.from(
+      map.entries()
+    ).filter(function(pair){
+      return pair[1].length > 1;
+    });
+
+  }
+
+  var dupIds = duplicateGroups(ids);
+
+  var dupExact = duplicateGroups(exact);
+
+  var dupNorm = duplicateGroups(normalized);
+
+  return {
+
+    totalRows: rows.length,
+
+    uqCount: uniqueFlag,
+
+    uniqueIds: ids.size,
+
+    missingIds: missingId,
+
+    duplicateIdGroups: dupIds.length,
+
+    exactUniqueKeys: exact.size,
+
+    duplicateExactGroups: dupExact.length,
+
+    normalizedUniqueKeys: normalized.size,
+
+    duplicateNormalizedGroups: dupNorm.length,
+
+    missingLemma: missingLemma,
+
+    missingMeaning: missingMeaning,
+
+    missingExample: missingExample,
+
+    missingTranslation: missingTranslation,
+
+    duplicateIdExamples:
+      dupIds.slice(0, 10),
+
+    duplicateExactExamples:
+      dupExact.slice(0, 15),
+
+    duplicateNormalizedExamples:
+      dupNorm.slice(0, 15)
+
+  };
+}
+
+function extract(
+  source,
+  pattern,
+  before,
+  after,
+  maximum
+) {
+
+  var lines = source.split(/\r?\n/);
+
+  var selected = new Set();
+
+  lines.forEach(function(line, i){
+
+    if (pattern.test(line)) {
+
+      var start = Math.max(0, i - before);
+
+      var end = Math.min(
+        lines.length - 1,
+        i + after
+      );
+
+      for (var j = start; j <= end; j++) {
+        selected.add(j);
+      }
+    }
+
+  });
+
+  var indexes = Array.from(selected);
+
+  indexes.sort(function(a,b){
+    return a-b;
+  });
+
+  var output = [];
+
+  var previous = -2;
+
+  indexes.slice(0, maximum)
+    .forEach(function(i){
+
+      if (i > previous + 1) {
+        output.push("---");
+      }
+
+      var line = lines[i];
+
+      output.push(
+        (i+1) + " | " +
+        line.slice(0, 500) +
+        (
+          line.length > 500
+          ? " [LONG LINE]"
+          : ""
+        )
+      );
+
+      previous = i;
+
+    });
+
+  if (indexes.length > maximum) {
+
+    output.push(
+      "[TRUNCATED: " +
+      (indexes.length - maximum) +
+      " remaining lines]"
+    );
+  }
+
+  return output.join("\n") || "NO MATCH";
+}
+
+function richest(rows) {
+
+  if (!rows.length) return null;
+
+  return rows.slice().sort(function(a,b){
+
+    return Object.keys(b).length -
+           Object.keys(a).length;
+
+  })[0];
+}
+
+function specialFields(rows) {
+
+  var fields = [
+    "gd",
+    "gl",
+    "gt",
+    "nd",
+    "ndd",
+    "np",
+    "ap",
+    "vzu",
+    "vptp"
+  ];
+
+  var result = {};
+
+  fields.forEach(function(field){
+
+    var matches = rows.filter(function(x){
+
+      return (
+        x[field] !== undefined &&
+        x[field] !== null &&
+        x[field] !== ""
+      );
+
+    });
+
+    result[field] = {
+
+      count: matches.length,
+
+      examples: matches.slice(0,3)
+        .map(function(x){
+
+          return {
+            id: x.id,
+            lm: x.lm,
+            k: x.k,
+            pos: x.pos,
+            value: x[field]
+          };
+
+        })
+
+    };
+
+  });
+
+  return result;
+}
+
+function packDetails(rows) {
+
+  var result = {};
+
+  ["L1","L2","L12","gram","telc"]
+    .forEach(function(pk){
+
+      var items = rows.filter(function(x){
+        return x.pk === pk;
+      });
+
+      result[pk] = {
+
+        total: items.length,
+
+        firstId: items.length
+          ? items[0].id
+          : null,
+
+        lastId: items.length
+          ? items[items.length-1].id
+          : null,
+
+        types: countBy(items,"k"),
+
+        essential: countBy(items,"ess"),
+
+        unique: countBy(items,"uq"),
+
+        lessonValues: countBy(items,"ls")
+
+      };
+
+    });
+
+  return result;
+}
+
+function functionsList(source) {
+
+  var lines = source.split(/\r?\n/);
+
+  var result = [];
+
+  lines.forEach(function(line,i){
+
+    var text = line.trim();
+
+    if (
+      /^(async\s+)?function\s+[\w$]+/.test(text)
+    ) {
+
+      result.push(
+        (i+1) + " | " +
+        text.split("{")[0].slice(0,180)
+      );
+
+    }
+
+  });
+
+  return result.join("\n");
+}
+
+async function run() {
+
+  status("⏳ شروع تحلیل...",0);
+
+  log("نسخه ابزار: V3");
+  log("شروع دریافت اطلاعات عمومی");
+
+  var levels = ["A1","A2","B1","B2"];
+
+  var database = {};
+
+  var stats = {};
+
+  var all = [];
+
+  for (var i=0; i<levels.length; i++) {
+
+    var level = levels[i];
+
+    status(
+      "⏳ دریافت دیتابیس " + level,
+      i
+    );
+
+    try {
+
+      var data = await readLevel(level);
+
+      var rows = data.rows;
+
+      database[level] = rows;
+
+      all = all.concat(rows);
+
+      stats[level] = {
+
+        total: rows.length,
+
+        uq: rows.filter(function(x){
+          return !!x.uq;
+        }).length,
+
+        essential: rows.filter(function(x){
+          return !!x.ess;
+        }).length,
+
+        gzip: data.gzip,
+
+        bytes: data.bytes,
+
+        keyCount: data.keys.length,
+
+        types: countBy(rows,"k"),
+
+        packs: countBy(rows,"pk"),
+
+        firstId: rows.length
+          ? rows[0].id
+          : null,
+
+        lastId: rows.length
+          ? rows[rows.length-1].id
+          : null
+
+      };
+
+      log(
+        "✅ " + level +
+        ": " + rows.length +
+        " مدخل"
+      );
+
+    } catch(e) {
+
+      failedCount++;
+
+      stats[level] = {
+        error: String(e)
+      };
+
+      log(
+        "❌ " + level +
+        ": " + String(e)
+      );
+
+    }
+
+  }
+
+  status(
+    "⏳ بررسی تکراری‌ها...",
+    4
+  );
+
+  report(
+    "آمار چهار سطح و کنترل تکراری‌ها",
+    {
+      complete:
+        Object.keys(database).length === 4,
+
+      levels: stats,
+
+      audit: audit(all)
+    }
+  );
+
+  var b2 = database.B2 || [];
+
+  status(
+    "⏳ شناسایی فیلدهای تخصصی...",
+    5
+  );
+
+  report(
+    "فیلدهای تخصصی گرامر و صرف",
+    b2.length
+      ? specialFields(b2)
+      : "B2 unavailable"
+  );
+
+  var gram = b2.filter(function(x){
+    return x.pk === "gram";
+  });
+
+  var telc = b2.filter(function(x){
+    return x.pk === "telc";
+  });
+
+  report(
+    "ساختار بسته‌های Grammatik و telc",
+    {
+
+      packs: packDetails(b2),
+
+      gramVerb: richest(
+        gram.filter(function(x){
+          return x.k === "verb";
+        })
+      ),
+
+      gramOther: richest(
+        gram.filter(function(x){
+          return x.k === "other";
+        })
+      ),
+
+      gramFirst: gram[0] || null,
+
+      telcFirst: telc[0] || null
+
+    }
+  );
+
+  report(
+    "فهرست ساختارهای گرامر B2",
+    gram.map(function(x){
+
+      return [
+        x.id,
+        x.lm,
+        x.mn
+      ].join(" | ");
+
+    }).join("\n") || "No grammar data"
+  );
+
+  status(
+    "⏳ دریافت app.js...",
+    6
+  );
+
+  var app = "";
+
+  var html = "";
+
+  try {
+
+    app = await readText("app.js");
+
+  } catch(e) {
+
+    failedCount++;
+
+    log("❌ app.js: " + String(e));
+
+  }
+
+  status(
+    "⏳ دریافت index.html...",
+    7
+  );
+
+  try {
+
+    html = await readText("index.html");
+
+  } catch(e) {
+
+    failedCount++;
+
+    log("❌ index.html: " + String(e));
+
+  }
+
+  status(
+    "⏳ تحلیل تنظیمات سطوح...",
+    8
+  );
+
+  report(
+    "مدیریت سطح و وابستگی‌های B2",
+
+    app ? extract(
+      app,
+      /ALL_DATA|LEVEL_ORDER|LEVEL_RANK|PACK_CACHE|LEVEL_LOADED|renderLevelBar|URLSearchParams|showB2Grammar|b2BtnLabel|===\s*['"]B2['"]|!==\s*['"]B2['"]|\.B2\b/,
+      1,
+      2,
+      140
+    ) : "app.js unavailable"
+  );
+
+  report(
+    "پشتیبان‌گیری، بازیابی و لایتنر",
+
+    app ? extract(
+      app,
+      /backup|exportData|importData|restoreData|exportAll|importAll|leitner|progKey|statKey|prefKey|lastWord|lastCard/i,
+      1,
+      3,
+      140
+    ) : "app.js unavailable"
+  );
+
+  report(
+    "کش صوتی و Service Worker",
+
+    app ? extract(
+      app,
+      /caches\.|CACHE_NAME|AUDIO_CACHE|indexedDB|serviceWorker|controllerchange|skipWaiting|clearCache|deleteCache|audioCache/i,
+      1,
+      3,
+      120
+    ) : "app.js unavailable"
+  );
+
+  status(
+    "⏳ تحلیل رابط کاربری...",
+    9
+  );
+
+  report(
+    "ساختار HTML و CSS تب‌ها",
+
+    html ? extract(
+      html,
+      /data-level|level-bar|level-btn|level-tab|level-switch|levelTabs|levelBtn|tag-gram|repeat\(4|25%|v3\.7|۴ سطح|۶٬۹۳۸|۴۸ درس|B2|unicode-bidi|dir=.ltr/i,
+      1,
+      2,
+      140
+    ) : "index.html unavailable"
+  );
+
+  report(
+    "کاربرد فیلدهای تخصصی در موتور نمایش",
+
+    app ? extract(
+      app,
+      /\.(gd|gl|gt|nd|ndd|np|ap|vzu|vptp|vk2t|vplq|vpv)\b/,
+      2,
+      3,
+      110
+    ) : "app.js unavailable"
+  );
+
+  report(
+    "فهرست توابع برنامه",
+
+    app
+      ? functionsList(app)
+      : "app.js unavailable"
+  );
+
+  if (failedCount === 0) {
+
+    status(
+      "✅ تحلیل کامل شد. ۱۰ گزارش آماده است.",
+      10
+    );
+
+    statusBox.style.color = "#86efac";
+
+  } else {
+
+    status(
+      "⚠️ تحلیل با " +
+      failedCount +
+      " خطا پایان یافت.",
+      10
+    );
+
+    statusBox.style.color = "#fbbf24";
+
+  }
+
+  log("پایان تحلیل");
+}
+
+status(
+  "✅ اسکریپت اصلی بارگذاری شد",
+  0
+);
+
+setTimeout(function(){
+
+  run().catch(function(e){
+
+    status(
+      "❌ خطا در تحلیل"
+    );
+
+    errorBox.textContent =
+      String(e) +
+      "\n" +
+      (e.stack || "");
+
+  });
+
+},400);
+
+})();
+</script>
+
+<div class="card">
+<small>
+Babalulue Inspector V3.0
+<br>
+پایان فایل — END OF FILE
+</small>
+</div>
+
+</body>
+</html>
