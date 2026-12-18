@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=device-width,initial-scale=1">
+
+<title>Babalulue Inspector V2</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ background:#100820;
+ color:#f1eafa;
+ font-family:Tahoma,sans-serif;
+ margin:0;
+ padding:15px;
+ line-height:1.9;
+ max-width:850px;
+ margin:auto;
+}
+h1{
+ font-size:21px;
+ color:#c4b5fd;
+}
+h2{
+ font-size:15px;
+ color:#ddd6fe;
+}
+.box{
+ background:#211337;
+ border:1px solid #493169;
+ border-radius:16px;
+ padding:14px;
+ margin:16px 0;
+}
+button{
+ width:100%;
+ padding:15px;
+ background:#7c3aed;
+ color:white;
+ border:0;
+ border-radius:12px;
+ font-size:15px;
+ font-family:inherit;
+ margin:7px 0;
+ cursor:pointer;
+}
+button:active{
+ background:#5b21b6;
+}
+textarea{
+ width:100%;
+ height:150px;
+ background:#090413;
+ color:#86efac;
+ border:1px solid #493169;
+ border-radius:10px;
+ padding:10px;
+ font-family:monospace;
+ font-size:12px;
+ direction:ltr;
+ text-align:left;
+ white-space:pre;
+}
+#status{
+ color:#fbbf24;
+ font-size:14px;
+}
+small{
+ color:#a89abe;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🔍 Babalulue Inspector V2</h1>
+
+<p>تحلیل معماری نسخه ۳.۷ برای توسعه C1</p>
+
+<div class="box">
+<div id="status">آمادهٔ تحلیل</div>
+<button id="run">🚀 شروع تحلیل کامل</button>
+</div>
+
+<div id="reports"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+const BASE=
+ "https://raw.githubusercontent.com/"+
+ "Rezawoood-hash/deutsch-a1-b2/main/";
+
+let reportNumber=0;
+
+function report(title,data){
+ reportNumber++;
+
+ const text=typeof data==="string"
+  ?data:JSON.stringify(data,null,2);
+
+ const box=document.createElement("div");
+ box.className="box";
+
+ const h=document.createElement("h2");
+ h.textContent=reportNumber+" — "+title;
+
+ const info=document.createElement("small");
+ info.textContent=
+  text.length.toLocaleString()+" کاراکتر";
+
+ const area=document.createElement("textarea");
+ area.readOnly=true;
+ area.value=text;
+
+ const btn=document.createElement("button");
+ btn.textContent="📋 کپی گزارش "+reportNumber;
+
+ btn.onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(area.value);
+   btn.textContent="✅ کپی شد";
+  }catch{
+   area.focus();
+   area.select();
+   btn.textContent="متن انتخاب شد؛ Copy بزن";
+  }
+ };
+
+ box.append(h,info,area,btn);
+ $("reports").appendChild(box);
+}
+
+async function getFile(name){
+ let r;
+
+ try{
+  r=await fetch(BASE+name,{
+   cache:"no-store",
+   credentials:"omit"
+  });
+
+  if(!r.ok) throw new Error("HTTP "+r.status);
+ }catch{
+  r=await fetch("./"+name,{
+   cache:"no-store"
+  });
+
+  if(!r.ok){
+   throw new Error(name+" HTTP "+r.status);
+  }
+ }
+
+ return r;
+}
+
+async function readLevel(lvl){
+ const r=await getFile(
+  "data-"+lvl.toLowerCase()+".bin"
+ );
+
+ const bytes=new Uint8Array(
+  await r.arrayBuffer()
+ );
+
+ const gzip=
+  bytes[0]===0x1f&&bytes[1]===0x8b;
+
+ let data;
+
+ if(gzip){
+  if(typeof DecompressionStream==="undefined"){
+   throw new Error(
+    "مرورگر از GZIP پشتیبانی نمی‌کند"
+   );
+  }
+
+  const stream=new Blob([bytes])
+   .stream()
+   .pipeThrough(
+    new DecompressionStream("gzip")
+   );
+
+  data=await new Response(stream).json();
+
+ }else{
+  data=JSON.parse(
+   new TextDecoder().decode(bytes)
+  );
+ }
+
+ if(!Array.isArray(data.K)||
+    !Array.isArray(data.R)){
+  throw new Error(
+   "Invalid database: "+lvl
+  );
+ }
+
+ const rows=data.R.map(row=>{
+  const obj={};
+
+  row.forEach((value,i)=>{
+   if(value!==null&&value!==undefined){
+    obj[data.K[i]]=value;
+   }
+  });
+
+  return obj;
+ });
+
+ return {
+  keys:data.K,
+  rows,
+  gzip,
+  bytes:bytes.length
+ };
+}
+
+function countBy(rows,key){
+ const result=Object.create(null);
+
+ for(const x of rows){
+  const value=String(x[key]??"EMPTY");
+  result[value]=(result[value]||0)+1;
+ }
+
+ return result;
+}
+
+function extract(src,re,before=1,after=2,max=90){
+ const lines=src.split(/\r?\n/);
+ const found=new Set();
+
+ lines.forEach((line,i)=>{
+  if(re.test(line)){
+   for(
+    let j=Math.max(0,i-before);
+    j<=Math.min(lines.length-1,i+after);
+    j++
+   ){
+    found.add(j);
+   }
+  }
+ });
+
+ const indexes=[...found].sort((a,b)=>a-b);
+
+ let out=[];
+ let previous=-2;
+
+ for(const i of indexes.slice(0,max)){
+  if(i>previous+1)out.push("---");
+
+  const line=lines[i];
+
+  out.push(
+   (i+1)+" | "+
+   line.slice(0,450)+
+   (line.length>450?" [LONG LINE]":"")
+  );
+
+  previous=i;
+ }
+
+ if(indexes.length>max){
+  out.push(
+   "[TRUNCATED: "+
+   (indexes.length-max)+
+   " more lines]"
+  );
+ }
+
+ return out.join("\n")||"NO MATCH";
+}
+
+function normalized(s){
+ return String(s??"")
+  .normalize("NFC")
+  .trim()
+  .replace(/\s+/g," ")
+  .toLocaleLowerCase("de-DE");
+}
+
+function audit(all){
+ const idMap=new Map();
+ const exactMap=new Map();
+ const normalizedMap=new Map();
+
+ let missingIds=0;
+ let missingMeaning=0;
+ let missingExample=0;
+ let missingTranslation=0;
+ let uqCount=0;
+
+ function add(map,key,item){
+  if(!map.has(key))map.set(key,[]);
+  map.get(key).push(item.id);
+ }
+
+ for(const item of all){
+  if(!item.id)missingIds++;
+  else add(idMap,item.id,item);
+
+  if(!item.mn)missingMeaning++;
+  if(!item.ex)missingExample++;
+  if(!item.exf)missingTranslation++;
+
+  if(item.uq)uqCount++;
+
+  const exact=[
+   item.lm,
+   item.k,
+   item.a||""
+  ].join("|");
+
+  const norm=[
+   normalized(item.lm),
+   normalized(item.k),
+   normalized(item.a)
+  ].join("|");
+
+  add(exactMap,exact,item);
+  add(normalizedMap,norm,item);
+ }
+
+ function duplicates(map){
+  return [...map.entries()]
+   .filter(([,ids])=>ids.length>1);
+ }
+
+ const dupIds=duplicates(idMap);
+ const dupExact=duplicates(exactMap);
+ const dupNorm=duplicates(normalizedMap);
+
+ return {
+  totalRows:all.length,
+  uqCount,
+  uniqueIds:idMap.size,
+  missingIds,
+  duplicateIdGroups:dupIds.length,
+  exactUniqueKeys:exactMap.size,
+  duplicateExactGroups:dupExact.length,
+  normalizedUniqueKeys:normalizedMap.size,
+  duplicateNormalizedGroups:dupNorm.length,
+  missingMeaning,
+  missingExample,
+  missingTranslation,
+  duplicateIdExamples:dupIds.slice(0,10),
+  duplicateExactExamples:dupExact.slice(0,15),
+  duplicateNormalizedExamples:dupNorm.slice(0,15)
+ };
+}
+
+$("run").onclick=async()=>{
+ $("reports").replaceChildren();
+ reportNumber=0;
+ $("run").disabled=true;
+
+ try{
+  const 
