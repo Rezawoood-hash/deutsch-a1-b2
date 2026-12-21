@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl" data-theme="dark" data-level="A1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#140829">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -508,7 +508,6 @@ body.dl-open #toast{bottom:calc(var(--nav-h) + 142px)}
 .vmp-sp2{color:#c084fc;animation:vmpSp2 1.15s ease-out .28s forwards}
 .vmp-sp3{color:#fde047;animation:vmpSp3 1.1s ease-out .18s forwards}
 .vmp-word{margin-top:8px;font-size:clamp(1.75rem,7.5vw,2.65rem);font-weight:800;white-space:nowrap;letter-spacing:-.01em;background:linear-gradient(110deg,#f5d0fe 0%,#fb7185 28%,#fef08a 50%,#c084fc 74%,#f5d0fe 100%);background-size:230% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 18px rgba(244,63,94,.42));will-change:transform,opacity,background-position;animation:vmpTextPop .62s cubic-bezier(.18,1.28,.35,1) .18s both,vmpShine 1.15s ease-in-out .35s 1}
-.vmp-sub{margin-top:6px;font-size:.77rem;font-weight:700;color:rgba(233,213,255,.86);letter-spacing:.03em;opacity:0;animation:vmpSubIn .38s ease .38s forwards}
 @keyframes vmpMoon{0%{opacity:0;transform:scale(.45)}65%{opacity:1;transform:scale(1.06)}100%{opacity:.94;transform:scale(1)}}
 @keyframes vmpSwoop{
 0%{opacity:0;transform:translate3d(0,-58px,0) scale(.42) rotate(-7deg)}
@@ -919,6 +918,111 @@ direction:ltr;
 [data-theme="dark"] .lb-B2{ background:rgba(245,158,11,.18); color:#fbbf24; border-color:rgba(245,158,11,.36); }
 .wcard{ content-visibility:auto; contain-intrinsic-size:auto 250px; }
 .lcard,.pack-card,.sug-item{ contain:layout style; }
+
+/* === v3.9 ENHANCEMENTS === */
+html{ font-size:calc(16px * var(--font-scale, 1)); }
+.fc-undo{border:1px solid var(--line);background:var(--surface);color:var(--ink2);height:34px;padding:0 10px;border-radius:11px;font-size:.74rem;font-weight:800;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;gap:4px;transition:.14s}
+.fc-undo:active{transform:scale(.95)}
+.fc-undo:disabled{opacity:.38;cursor:not-allowed}
+.spd-pill{border:1px solid var(--line);background:var(--surface2);color:var(--ink2);padding:4px 9px;border-radius:10px;font-size:.72rem;font-weight:800;cursor:pointer;direction:ltr;white-space:nowrap;transition:.14s}
+.spd-pill:hover,.spd-pill.fast-or-slow{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.m-pill.st-hard{background:#fef2f2;color:#b91c1c;border:1px solid rgba(185,28,28,.24)}
+[data-theme="dark"] .m-pill.st-hard{background:rgba(244,63,94,.16);color:#fda4af;border-color:rgba(244,63,94,.3)}
+
+/* Hero daily goal strip */
+.hero-goal{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.16);display:flex;align-items:center;gap:9px;font-size:.72rem;font-weight:700}
+.hero-goal-txt{white-space:nowrap;opacity:.95}
+.hero-goal-bar{flex:1;height:6px;background:rgba(255,255,255,.22);border-radius:6px;overflow:hidden}
+.hero-goal-fill{height:100%;background:linear-gradient(90deg,#fde047,#34d399);border-radius:6px;transition:width .35s ease}
+
+/* Daily goal & 30-day heatmap */
+.goal-wrap{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.goal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.78rem;font-weight:800;color:var(--ink2);margin-bottom:6px}
+.goal-bar{height:8px;background:var(--surface3);border-radius:8px;overflow:hidden}
+.goal-fill{height:100%;background:linear-gradient(90deg,var(--brand),#10b981);border-radius:8px;transition:width .35s ease}
+.goal-fill.done{background:linear-gradient(90deg,#10b981,#22c55e)}
+.hm-wrap{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.hm-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.73rem;font-weight:800;color:var(--ink2);margin-bottom:7px}
+.hm-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;direction:ltr}
+.hm-cell{aspect-ratio:1/1;border-radius:6px;border:1px solid var(--line);background:var(--surface3);cursor:pointer;transition:transform .12s,border-color .12s;padding:0;min-height:18px}
+.hm-cell:active{transform:scale(.9)}
+.hm-cell.today{outline:2px solid var(--brand);outline-offset:1px}
+.hm-lvl-0{background:var(--surface3)}
+.hm-lvl-1{background:color-mix(in srgb,var(--brand) 28%,var(--surface2));border-color:color-mix(in srgb,var(--brand) 36%,var(--line))}
+.hm-lvl-2{background:color-mix(in srgb,var(--brand) 52%,var(--surface2));border-color:color-mix(in srgb,var(--brand) 58%,var(--line))}
+.hm-lvl-3{background:color-mix(in srgb,var(--brand) 78%,var(--surface2));border-color:var(--brand)}
+.hm-lvl-4{background:#10b981;border-color:#059669}
+.hm-legend{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;font-size:.66rem;color:var(--muted);font-weight:700}
+.hm-leg-cells{display:flex;align-items:center;gap:3px;direction:ltr}
+.hm-leg-sq{width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}
+
+/* Mode grid 4 buttons cleanly */
+.mode-grid.cols-4{grid-template-columns:repeat(2,1fr)}
+@media (min-width:520px){
+  .mode-grid.cols-4{grid-template-columns:repeat(4,1fr)}
+}
+
+/* Cloze mode */
+.cloze-sent{direction:ltr;text-align:center;font-size:1.18rem;font-weight:800;line-height:1.68;color:var(--ink);padding:8px 4px;word-break:break-word}
+.cloze-blank{display:inline-block;min-width:68px;padding:1px 10px;margin:0 3px;border-radius:8px;background:var(--brand-soft);color:var(--brand);border-bottom:2.5px dashed var(--brand);font-family:inherit;letter-spacing:.08em}
+.cloze-ans-ok{display:inline-block;padding:1px 9px;margin:0 2px;border-radius:8px;background:var(--ok-bg);color:var(--ok);border:1.5px solid var(--ok)}
+.cloze-ans-bad{display:inline-block;padding:1px 9px;margin:0 2px;border-radius:8px;background:var(--bad-bg);color:var(--bad);border:1.5px solid var(--bad)}
+.cloze-ans-rev{display:inline-block;padding:1px 9px;margin:0 2px;border-radius:8px;background:var(--brand-soft);color:var(--brand);border:1.5px solid var(--brand)}
+.cloze-fa{text-align:center;font-size:.86rem;color:var(--muted);font-weight:600;margin-top:6px;padding:7px 10px;background:var(--surface2);border-radius:11px}
+.cloze-input-row{display:flex;gap:7px;margin-top:12px;direction:ltr}
+.cloze-input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);padding:10px 12px;border-radius:12px;font-size:.96rem;font-weight:700;outline:none;text-align:center}
+.cloze-input:focus{border-color:var(--brand);background:var(--surface)}
+.cloze-chk-btn{border:none;background:var(--brand);color:#fff;padding:0 14px;border-radius:12px;font-size:.84rem;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
+[data-theme="dark"] .cloze-chk-btn{color:#052e2b}
+.cloze-sub-row{display:flex;justify-content:center;gap:8px;margin-top:9px}
+.cloze-hint-btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink2);padding:5px 11px;border-radius:10px;font-size:.74rem;font-weight:800;cursor:pointer}
+
+/* Personal user notes */
+.unote-box{margin-top:9px}
+.unote-toggle{border:1px dashed var(--line);background:var(--surface2);color:var(--ink2);padding:5px 10px;border-radius:10px;font-size:.74rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.14s}
+.unote-toggle:hover{border-color:var(--brand);color:var(--brand)}
+.unote-saved{width:100%;text-align:right;border:1px solid color-mix(in srgb,var(--warn) 38%,var(--line));background:var(--warn-bg);color:var(--ink);padding:8px 10px;border-radius:12px;font-size:.8rem;cursor:pointer;line-height:1.5;word-break:break-word;display:block}
+.unote-saved-lbl{font-size:.7rem;font-weight:800;color:var(--warn);display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.unote-editor{border:1.5px solid var(--brand);background:var(--surface);border-radius:12px;padding:9px}
+.unote-ta{width:100%;min-height:66px;resize:vertical;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:9px;padding:8px 10px;font-family:inherit;font-size:.83rem;line-height:1.5;outline:none}
+.unote-ta:focus{border-color:var(--brand);background:var(--surface)}
+.unote-acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.unote-btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink2);padding:6px 11px;border-radius:9px;font-size:.75rem;font-weight:800;cursor:pointer}
+.unote-btn.save{background:var(--brand);color:#fff;border-color:var(--brand)}
+[data-theme="dark"] .unote-btn.save{color:#052e2b}
+.unote-btn.del{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 32%,var(--line));background:var(--bad-bg)}
+
+/* Search match context badge */
+.sug-ctx-badge{font-size:.63rem;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--brand-soft);color:var(--brand);white-space:nowrap;flex-shrink:0}
+.sug-ctx-badge.ex{background:var(--warn-bg);color:var(--warn)}
+
+/* Desktop 2-column & wide layout */
+.rev-dash-grid,.wcards-grid,.pack-extras-grid{display:block}
+.sc-wrap-desk,.fc-stage-wrap{width:100%}
+@media (min-width:960px){
+  .app-shell,.topbar-in,.levelbar-in,.bnav-in{max-width:1120px}
+  .view{padding:16px 20px 24px}
+  .lesson-grid{grid-template-columns:repeat(3,1fr);gap:12px}
+  .pack-extras-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .pack-extras-grid .pack-card.extra{margin-top:0!important}
+  .rev-dash-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:start}
+  .rev-dash-grid .rev-card{margin-bottom:0}
+  .wcards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:start}
+  .wcards-grid .wcard{margin-bottom:0}
+  .sug-box.desk-grid{display:grid;grid-template-columns:repeat(2,1fr)}
+  .sug-box.desk-grid .sug-item{border-left:1px solid var(--line)}
+  .sug-box.desk-grid .sug-more-btn{grid-column:1 / -1}
+  .sc-wrap-desk,.fc-stage-wrap{max-width:740px;margin:0 auto}
+  .hm-grid{grid-template-columns:repeat(15,1fr);gap:6px}
+  .sheet{border-radius:22px;margin:auto;max-width:680px;max-height:84vh}
+  .sheet-bg{align-items:center;padding:18px}
+}
+@media (max-width:440px){
+  .hm-grid{grid-template-columns:repeat(10,1fr);gap:4px}
+  .fc-undo{padding:0 8px;font-size:.7rem}
+}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -1061,7 +1165,7 @@ direction:ltr;
     <div class="top-actions">
       <button id="btnB2Top" class="b2-top-btn" onclick="toggleB2Mode()" title="نمایش لایهٔ جامع دستوری B2/C1">B2+</button>
       <button id="btnInstallTop" class="icon-btn install-btn-top" onclick="triggerInstall()" title="نصب روی صفحهٔ اصلی گوشی">📲</button>
-      <button id="btnTheme" class="icon-btn" onclick="toggleTheme()" title="تغییر حالت شب/روز">🌙</button>
+      <button id="btnTheme" class="icon-btn" onclick="toggleTheme()" title="تغییر پوسته (روشن / تیره / سیستم)">🌙</button>
       <button class="icon-btn" onclick="openSettings()" title="تنظیمات و پشتیبان‌گیری">⚙️</button>
     </div>
   </div>
@@ -1095,8 +1199,32 @@ direction:ltr;
     <div class="sheet-handle"></div>
     <h3><span>⚙️ تنظیمات و مدیریت داده‌ها</span><button class="icon-btn" onclick="closeSettings()" style="width:30px;height:30px;font-size:.8rem">✕</button></h3>
     <div class="srow">
-      <div class="srow-txt"><b>حالت شب (<bdi dir="ltr">Dark Mode</bdi>)</b><small>رنگ‌بندی تیره و آرام برای مطالعه در شب</small></div>
-      <label class="switch"><input type="checkbox" id="setDark" onchange="setTheme(this.checked?'dark':'light')"><span class="slider"></span></label>
+      <div class="srow-txt"><b>پوستهٔ ظاهری (<bdi dir="ltr">Theme</bdi>)</b><small>حالت روشن، تیره یا هماهنگ با تنظیمات گوشی/سیستم</small></div>
+      <select id="setThemeMode" class="s-select" onchange="setTheme(this.value)">
+        <option value="system">هماهنگ با سیستم</option>
+        <option value="dark">تیره (شب)</option>
+        <option value="light">روشن (روز)</option>
+      </select>
+    </div>
+    <div class="srow">
+      <div class="srow-txt"><b>اندازهٔ فونت برنامه</b><small>مقیاس متن‌های آلمانی و فارسی برای راحتی چشم</small></div>
+      <select id="setFontScale" class="s-select" onchange="setFontScale(this.value)">
+        <option value="0.9">کوچک (۹۰٪)</option>
+        <option value="1">معمولی (۱۰۰٪)</option>
+        <option value="1.1">بزرگ (۱۱۰٪)</option>
+        <option value="1.2">خیلی بزرگ (۱۲۰٪)</option>
+      </select>
+    </div>
+    <div class="srow">
+      <div class="srow-txt"><b>هدف روزانهٔ مرور (همهٔ سطوح)</b><small>مبنای نوار پیشرفت و نقشهٔ حرارتی ۳۰روزه</small></div>
+      <select id="setDailyGoal" class="s-select" onchange="setDailyGoal(this.value)">
+        <option value="10">۱۰ کارت در روز</option>
+        <option value="20">۲۰ کارت در روز</option>
+        <option value="30">۳۰ کارت در روز</option>
+        <option value="50">۵۰ کارت در روز</option>
+        <option value="75">۷۵ کارت در روز</option>
+        <option value="100">۱۰۰ کارت در روز</option>
+      </select>
     </div>
     <div class="srow">
       <div class="srow-txt"><b id="setExtraTitle">نمایش بسته‌های تکمیلی آزمون</b><small id="setExtraDesc">اضافه کردن واژگان تکمیلی به درس‌ها، مرور و جست‌وجو</small></div>
@@ -1108,6 +1236,20 @@ direction:ltr;
         <option value="human_first">اول صدای انسانی ← هوشمند</option>
         <option value="tts_only">فقط گویندهٔ هوشمند</option>
       </select>
+    </div>
+    <div class="srow">
+      <div class="srow-txt"><b>سرعت پخش تلفظ</b><small>برای شنیدن دقیق‌تر واژگان و جملات آلمانی</small></div>
+      <select id="setAudioRate" class="s-select" onchange="setAudioRate(this.value)">
+        <option value="0.75">۰.۷۵× (آهسته)</option>
+        <option value="0.85">۰.۸۵× (کمی آهسته)</option>
+        <option value="1">۱× (عادی)</option>
+        <option value="1.15">۱.۱۵× (کمی تند)</option>
+        <option value="1.25">۱.۲۵× (تند)</option>
+      </select>
+    </div>
+    <div class="srow">
+      <div class="srow-txt"><b>جست‌وجوی گسترده</b><small>یافتن واژه از طریق شکل صرف‌شدهٔ فعل، جمع اسم و متن مثال‌ها</small></div>
+      <label class="switch"><input type="checkbox" id="setSearchDeep" onchange="setSearchDeep(this.checked)"><span class="slider"></span></label>
     </div>
     <div class="srow">
       <div class="srow-txt"><b>نمایش لینک <bdi dir="ltr">Forvo</bdi> و <bdi dir="ltr">Duden</bdi></b><small>دکمهٔ بررسی لهجه‌ها و محل آکسان زیر کارت</small></div>
@@ -1179,7 +1321,7 @@ direction:ltr;
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>window.babaDismissed=false;function dismissBabaSplash(){if(window.babaDismissed)return;window.babaDismissed=true;const e=document.getElementById('babaSplash');if(e){e.classList.add('vmp-out');setTimeout(()=>{try{e.remove();}catch(t){}},340);}if(typeof window.__onBabaSplashDone==='function'){const fn=window.__onBabaSplashDone;window.__onBabaSplashDone=null;setTimeout(()=>{try{fn();}catch(t){}},120);}}setTimeout(dismissBabaSplash,1850);</script>
-<script defer src="./app.js"></script>
+<script defer src="./app.js?v=3.9"></script>
 </body>
-<!-- babalulue-a1-b2-v3.7-verified -->
+<!-- babalulue-a1-b2-v3.9-verified -->
 </html>

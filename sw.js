@@ -1,4 +1,4 @@
-const CACHE_NAME = 'babalulue-pwa-v3.7';
+const CACHE_NAME = 'babalulue-pwa-v3.9';
 const APP_SHELL = [
   './',
   './index.html',

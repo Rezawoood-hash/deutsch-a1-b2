@@ -6,6 +6,12 @@ const ALL_DATA={A1:[],A2:[],B1:[],B2:[]};
 const LEVEL_ORDER=['A1','A2','B1','B2'];
 const ACTIVE_LVL_KEY='de_hub_active_level_v3';
 const GLOBAL_THEME_KEY='de_hub_theme_v3';
+const GLOBAL_FONT_SCALE_KEY='de_hub_font_scale_v39';
+const GLOBAL_GOAL_KEY='de_hub_daily_goal_v39';
+const GLOBAL_AUDIO_RATE_KEY='de_hub_audio_rate_v39';
+const GLOBAL_SEARCH_DEEP_KEY='de_hub_search_deep_v39';
+const USER_NOTES_KEY='de_hub_user_notes_v39';
+const GLOBAL_DAILY_LOG_KEY='de_hub_daily_log_v39';
 
 const LEVEL_CONFIG={
   A1:{
@@ -424,7 +430,7 @@ function loadLevelContext(lvl){
   PROG_KEY=cfg.progKey;
   STAT_KEY=cfg.statKey;
 
-  const savedTheme=localStorage.getItem(GLOBAL_THEME_KEY)||'dark';
+  const savedTheme=localStorage.getItem(GLOBAL_THEME_KEY)||'system';
   const storedPrefs=safeJsonParse(PREF_KEY, {});
   prefs=Object.assign({
     theme:savedTheme,
@@ -459,6 +465,266 @@ loadLevelContext(activeLevel);
 function savePrefs(){ try{ localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }catch(e){} }
 function saveProgress(){ try{ localStorage.setItem(PROG_KEY, JSON.stringify(progress)); }catch(e){} renderLevelBar(activeLevel); }
 function saveStats(){ try{ localStorage.setItem(STAT_KEY, JSON.stringify(stats)); }catch(e){} }
+
+// =========================================================
+// v3.9 GLOBAL SETTINGS: FONT SCALE, AUDIO RATE, GOAL, HEATMAP, DEEP SEARCH, USER NOTES
+// =========================================================
+const VALID_FONT_SCALES=[0.9, 1, 1.1, 1.2];
+const VALID_GOALS=[10, 20, 30, 50, 75, 100];
+const VALID_AUDIO_RATES=[0.75, 0.85, 1, 1.15, 1.25];
+
+let fontScale=(()=>{
+  const v=parseFloat(localStorage.getItem(GLOBAL_FONT_SCALE_KEY)||'1');
+  return VALID_FONT_SCALES.includes(v)?v:1;
+})();
+let dailyGoal=(()=>{
+  const v=parseInt(localStorage.getItem(GLOBAL_GOAL_KEY)||'20', 10);
+  return VALID_GOALS.includes(v)?v:20;
+})();
+let audioRate=(()=>{
+  const v=parseFloat(localStorage.getItem(GLOBAL_AUDIO_RATE_KEY)||'1');
+  return VALID_AUDIO_RATES.includes(v)?v:1;
+})();
+let searchDeep=(()=>{
+  const raw=localStorage.getItem(GLOBAL_SEARCH_DEEP_KEY);
+  return raw===null?true:(raw==='1');
+})();
+let userNotes=safeJsonParse(USER_NOTES_KEY, {});
+if(!userNotes || typeof userNotes!=='object') userNotes={};
+let dailyLog=safeJsonParse(GLOBAL_DAILY_LOG_KEY, {});
+if(!dailyLog || typeof dailyLog!=='object') dailyLog={};
+
+function applyFontScale(){
+  try{ document.documentElement.style.setProperty('--font-scale', String(fontScale)); }catch(e){}
+}
+function setFontScale(val){
+  const v=parseFloat(val);
+  fontScale=VALID_FONT_SCALES.includes(v)?v:1;
+  try{ localStorage.setItem(GLOBAL_FONT_SCALE_KEY, String(fontScale)); }catch(e){}
+  applyFontScale();
+  const sel=document.getElementById('setFontScale'); if(sel) sel.value=String(fontScale);
+}
+function setDailyGoal(val){
+  const v=parseInt(val, 10);
+  dailyGoal=VALID_GOALS.includes(v)?v:20;
+  try{ localStorage.setItem(GLOBAL_GOAL_KEY, String(dailyGoal)); }catch(e){}
+  const sel=document.getElementById('setDailyGoal'); if(sel) sel.value=String(dailyGoal);
+  renderApp();
+}
+function fmtRateFa(r){
+  return Number(r).toLocaleString('fa-IR', {maximumFractionDigits:2});
+}
+function syncSpeedPills(){
+  document.querySelectorAll('.spd-pill').forEach(el=>{
+    el.textContent=`${fmtRateFa(audioRate)}×`;
+    el.classList.toggle('fast-or-slow', audioRate!==1);
+  });
+}
+function setAudioRate(val, toast=false){
+  const v=parseFloat(val);
+  audioRate=VALID_AUDIO_RATES.includes(v)?v:1;
+  try{ localStorage.setItem(GLOBAL_AUDIO_RATE_KEY, String(audioRate)); }catch(e){}
+  try{ audioPlayer.playbackRate=audioRate; }catch(e){}
+  const sel=document.getElementById('setAudioRate'); if(sel) sel.value=String(audioRate);
+  syncSpeedPills();
+  if(toast) showToast(`سرعت پخش: ${fmtRateFa(audioRate)}×`, '🔊 صدا', 't-human', 1200);
+}
+function cycleAudioRate(){
+  const idx=VALID_AUDIO_RATES.indexOf(audioRate);
+  const next=VALID_AUDIO_RATES[(idx+1)%VALID_AUDIO_RATES.length];
+  setAudioRate(next, true);
+}
+function renderSpeedPillHtml(){
+  return `<button type="button" class="spd-pill ${audioRate!==1?'fast-or-slow':''}" onclick="event.stopPropagation();cycleAudioRate()" title="تغییر سرعت پخش تلفظ">${fmtRateFa(audioRate)}×</button>`;
+}
+function setSearchDeep(enabled){
+  searchDeep=!!enabled;
+  try{ localStorage.setItem(GLOBAL_SEARCH_DEEP_KEY, searchDeep?'1':'0'); }catch(e){}
+  const cb=document.getElementById('setSearchDeep'); if(cb) cb.checked=searchDeep;
+  if(state.tab==='search') renderSearchTab();
+  else if(state.tab==='verbs') renderVerbsTab();
+}
+function saveUserNotes(){
+  try{ localStorage.setItem(USER_NOTES_KEY, JSON.stringify(userNotes)); }catch(e){}
+}
+function saveDailyLog(){
+  try{
+    const keys=Object.keys(dailyLog).sort();
+    if(keys.length>120){
+      for(let i=0;i<keys.length-120;i++) delete dailyLog[keys[i]];
+    }
+    localStorage.setItem(GLOBAL_DAILY_LOG_KEY, JSON.stringify(dailyLog));
+  }catch(e){}
+}
+function dateKeyOffset(daysAgo){
+  const d=new Date(Date.now() - daysAgo*DAY_MS);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function seedTodayLogIfMissing(){
+  const tk=todayKey();
+  if(Object.prototype.hasOwnProperty.call(dailyLog, tk)) return;
+  let sum=0;
+  LEVEL_ORDER.forEach(l=>{
+    const st=(l===activeLevel)?stats:safeJsonParse(LEVEL_CONFIG[l].statKey, {});
+    if(st && st.todayDate===tk) sum+=Number(st.todayCount||0);
+  });
+  dailyLog[tk]=sum;
+  saveDailyLog();
+}
+function recordGlobalDailyActivity(delta=1){
+  seedTodayLogIfMissing();
+  const tk=todayKey();
+  dailyLog[tk]=Math.max(0, Number(dailyLog[tk]||0)+delta);
+  saveDailyLog();
+}
+function getGlobalTodayCount(){
+  seedTodayLogIfMissing();
+  return Math.max(0, Number(dailyLog[todayKey()]||0));
+}
+function fmtDateLabelFa(key){
+  try{
+    const [y,m,d]=key.split('-').map(Number);
+    const dt=new Date(y, m-1, d);
+    return dt.toLocaleDateString('fa-IR', {month:'short', day:'numeric'});
+  }catch(e){ return key; }
+}
+function showHmDayToast(dayKey, cnt){
+  const pct=dailyGoal?Math.round((cnt/dailyGoal)*100):0;
+  const lbl=dayKey===todayKey()?'امروز':fmtDateLabelFa(dayKey);
+  showToast(`${faNum(cnt)} کارت مرور شده (${faNum(Math.min(999,pct))}٪ هدف)`, `📅 ${lbl}`, cnt>=dailyGoal?'t-human':'t-tts', 1900);
+}
+function renderHeroGoalHtml(){
+  const todayCnt=getGlobalTodayCount();
+  const pct=dailyGoal?Math.min(100, Math.round((todayCnt/dailyGoal)*100)):0;
+  return `<div class="hero-goal">
+    <span class="hero-goal-txt">🎯 هدف امروز: ${faNum(todayCnt)}/${faNum(dailyGoal)}</span>
+    <div class="hero-goal-bar"><div class="hero-goal-fill" style="width:${pct}%"></div></div>
+    <span class="hero-goal-txt">${pct>=100?'✓ ':''}${faNum(pct)}٪</span>
+  </div>`;
+}
+function renderGoalAndHeatmapHtml(){
+  const todayCnt=getGlobalTodayCount();
+  const pct=dailyGoal?Math.min(100, Math.round((todayCnt/dailyGoal)*100)):0;
+  const tk=todayKey();
+  let cells='';
+  let activeDays=0;
+  for(let ago=29; ago>=0; ago--){
+    const dk=dateKeyOffset(ago);
+    const c=Number(dailyLog[dk]||0);
+    if(c>0) activeDays++;
+    let lvl=0;
+    if(c>0){
+      const r=c/Math.max(1, dailyGoal);
+      if(r>=1) lvl=4;
+      else if(r>=0.67) lvl=3;
+      else if(r>=0.34) lvl=2;
+      else lvl=1;
+    }
+    const cls=`hm-cell hm-lvl-${lvl}${dk===tk?' today':''}`;
+    cells+=`<button type="button" class="${cls}" title="${esc(fmtDateLabelFa(dk))}: ${faNum(c)} کارت" onclick="showHmDayToast('${dk}',${c})" aria-label="${esc(fmtDateLabelFa(dk))}: ${faNum(c)}"></button>`;
+  }
+  return `
+    <div class="goal-wrap">
+      <div class="goal-top">
+        <span>🎯 هدف روزانه (کل سطوح)</span>
+        <span>${faNum(todayCnt)} از ${faNum(dailyGoal)} کارت (${faNum(pct)}٪)</span>
+      </div>
+      <div class="goal-bar"><div class="goal-fill ${pct>=100?'done':''}" style="width:${pct}%"></div></div>
+    </div>
+    <div class="hm-wrap">
+      <div class="hm-head">
+        <span>📅 فعالیت ۳۰ روز گذشته</span>
+        <span style="color:var(--muted)">${faNum(activeDays)} روز فعال</span>
+      </div>
+      <div class="hm-grid">${cells}</div>
+      <div class="hm-legend">
+        <span>کمتر</span>
+        <div class="hm-leg-cells">
+          <span class="hm-leg-sq hm-lvl-0"></span>
+          <span class="hm-leg-sq hm-lvl-1"></span>
+          <span class="hm-leg-sq hm-lvl-2"></span>
+          <span class="hm-leg-sq hm-lvl-3"></span>
+          <span class="hm-leg-sq hm-lvl-4"></span>
+        </div>
+        <span>بیشتر (هدف کامل)</span>
+      </div>
+    </div>`;
+}
+
+// Personal User Notes (per canonical progKey across levels)
+function getUserNote(x){
+  if(!x) return '';
+  const rec=userNotes[progKey(x)];
+  return (rec && typeof rec.txt==='string')?rec.txt:'';
+}
+function renderUserNoteInner(x){
+  const wid=esc(x.id);
+  const txt=getUserNote(x);
+  if(txt){
+    return `<button type="button" class="unote-saved" onclick="event.stopPropagation();openUserNoteEditor(this,'${wid}')">
+      <div class="unote-saved-lbl"><span>📝 یادداشت شخصی</span><span>ویرایش ✎</span></div>
+      <div>${escBidi(txt)}</div>
+    </button>`;
+  }
+  return `<button type="button" class="unote-toggle" onclick="event.stopPropagation();openUserNoteEditor(this,'${wid}')">📝 افزودن یادداشت شخصی</button>`;
+}
+function renderUserNoteHtml(x){
+  if(!x) return '';
+  return `<div class="unote-box" data-unote-id="${esc(x.id)}">${renderUserNoteInner(x)}</div>`;
+}
+function findWordAny(id){
+  const f=ID_INDEX.get(id);
+  return f?f.item:(DATA.find(d=>d.id===id)||null);
+}
+function openUserNoteEditor(btn, wid){
+  const box=btn.closest('.unote-box');
+  const x=findWordAny(wid);
+  if(!box || !x) return;
+  const cur=getUserNote(x);
+  box.innerHTML=`<div class="unote-editor" onclick="event.stopPropagation()">
+    <textarea class="unote-ta" placeholder="نکتهٔ شخصی، رمز یادگیری یا مثال خودت را بنویس…" maxlength="500">${esc(cur)}</textarea>
+    <div class="unote-acts">
+      <button type="button" class="unote-btn save" onclick="submitUserNote(this,'${esc(wid)}')">ذخیره</button>
+      <button type="button" class="unote-btn" onclick="cancelUserNote(this,'${esc(wid)}')">انصراف</button>
+      ${cur?`<button type="button" class="unote-btn del" onclick="deleteUserNote(this,'${esc(wid)}')">حذف</button>`:''}
+    </div>
+  </div>`;
+  const ta=box.querySelector('.unote-ta');
+  if(ta){ ta.focus(); try{ ta.setSelectionRange(ta.value.length, ta.value.length); }catch(e){} }
+}
+function cancelUserNote(btn, wid){
+  const box=btn.closest('.unote-box');
+  const x=findWordAny(wid);
+  if(box && x) box.innerHTML=renderUserNoteInner(x);
+}
+function syncAllUserNoteBoxes(x){
+  const pk=progKey(x);
+  document.querySelectorAll('.unote-box').forEach(b=>{
+    const wx=findWordAny(b.dataset.unoteId);
+    if(wx && progKey(wx)===pk) b.innerHTML=renderUserNoteInner(wx);
+  });
+}
+function submitUserNote(btn, wid){
+  const box=btn.closest('.unote-box');
+  const x=findWordAny(wid);
+  if(!box || !x) return;
+  const ta=box.querySelector('.unote-ta');
+  const val=String(ta?ta.value:'').trim();
+  const pk=progKey(x);
+  if(val) userNotes[pk]={txt:val, ts:Date.now()};
+  else delete userNotes[pk];
+  saveUserNotes();
+  syncAllUserNoteBoxes(x);
+  showToast(val?'یادداشت شخصی ذخیره شد':'یادداشت شخصی حذف شد', '📝 یادداشت', 't-human', 1300);
+}
+function deleteUserNote(btn, wid){
+  const x=findWordAny(wid);
+  if(!x) return;
+  delete userNotes[progKey(x)];
+  saveUserNotes();
+  syncAllUserNoteBoxes(x);
+  showToast('یادداشت شخصی حذف شد', '🗑️ یادداشت', 't-tts', 1300);
+}
 
 function calcLevelSummary(lvl){
   if(!LEVEL_LOADED[lvl]) return {total:0, mastered:0, due:0, pct:null};
@@ -572,6 +838,7 @@ function recordStudyActivity(){
     stats.lastActiveDate=tk;
   }
   saveStats();
+  recordGlobalDailyActivity(1);
 }
 function getDisplayStreak(){
   const tk=todayKey(), yk=yesterdayKey();
@@ -631,6 +898,7 @@ function updateItemProgressForLevel(x, grade, lvl=activeLevel){
     st.lastActiveDate=tk;
   }
   try{ localStorage.setItem(cfg.statKey, JSON.stringify(st)); }catch(e){}
+  recordGlobalDailyActivity(1);
   renderLevelBar(lvl);
   return pr[k];
 }
@@ -698,7 +966,7 @@ let state={
   searchAlpha:'',
   limit:45,
   // Review / Flashcard config & live session
-  revMode:'standard',   // 'standard' | 'article' | 'reverse'
+  revMode:'standard',   // 'standard' | 'article' | 'reverse' | 'cloze'
   revDeck:'smart',      // 'smart' | 'due' | 'L1'..'L12' | 'gram' | 'verbs' | 'telc'
   revSize:20,
   session:null          // null or { queue, idx, totalInit, flipped, artPicked, rightCnt, againCnt, done, mode, deckTitle }
@@ -900,7 +1168,8 @@ function renderDownloadPanel(){
 
   document.getElementById('dlSubInfo').textContent=
     `✓ ${faNum(dlState.downloadedCnt)} جدید · 💾 ${faNum(dlState.alreadyCached)} قبلاً کش‌شده` +
-    (dlState.missedCnt?` · ℹ️ ${faNum(dlState.missedCnt)} با گویندهٔ هوشمند`:'');
+    (dlState.missedCnt?` · ℹ️ ${faNum(dlState.missedCnt)} با گویندهٔ هوشمند`:'') +
+    (dlState.errCnt?` · ⚠️ ${faNum(dlState.errCnt)} خطای موقت شبکه`:'');
 
   const pb=document.getElementById('dlPauseBtn');
   pb.textContent=dlState.paused?'▶ ادامه دانلود':'⏸ توقف موقت';
@@ -934,8 +1203,11 @@ async function resolveWikimediaBatch(words){
   }
   const uniqueTitles=[...new Set(allTitles)];
   const foundMap={};
+  const failedTitles=new Set();
+  let rateLimited=false;
   for(let i=0;i<uniqueTitles.length;i+=50){
     const slice=uniqueTitles.slice(i, i+50);
+    let ok=false;
     try{
       const url=`https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(slice.join('|'))}&prop=imageinfo&iiprop=url&format=json&origin=*`;
       const res=await fetch(url);
@@ -944,19 +1216,29 @@ async function resolveWikimediaBatch(words){
         Object.values(data?.query?.pages||{}).forEach(p=>{
           if(!p.missing && p.imageinfo?.[0]?.url) foundMap[p.title]=p.imageinfo[0].url;
         });
+        ok=true;
+      }else if(res.status===429 || res.status===503){
+        rateLimited=true;
       }
     }catch(e){}
+    if(!ok){
+      for(const t of slice) failedTitles.add(t.replace(/_/g,' '));
+    }
   }
   const resolved={};
+  const failedSet=new Set();
   for(const w of words){
     let hitUrl=null;
+    let hadFailed=false;
     for(const t of wordCandidates[w]){
       const nt=t.replace(/_/g,' ');
       if(foundMap[nt]){ hitUrl=foundMap[nt]; break; }
+      if(failedTitles.has(nt)) hadFailed=true;
     }
     resolved[w]=hitUrl;
+    if(!hitUrl && hadFailed) failedSet.add(w);
   }
-  return resolved;
+  return {resolved, failedSet, rateLimited};
 }
 
 async function waitWhilePaused(){
@@ -1011,6 +1293,7 @@ async function startBatchAudio(scope){
     alreadyCached:already,
     downloadedCnt:0,
     missedCnt:prevMiss,
+    errCnt:0,
     downloadedBytes:0,
     existingBytes:st.totalBytes
   };
@@ -1023,17 +1306,25 @@ async function startBatchAudio(scope){
     if(dlState.cancelled) return;
 
     const batch=todo.slice(i, i+CHUNK);
-    const resolved=await resolveWikimediaBatch(batch);
+    const {resolved, failedSet, rateLimited}=await resolveWikimediaBatch(batch);
     if(dlState.cancelled) return;
 
     const toFetch=[];
     for(const w of batch){
       if(resolved[w]) toFetch.push({word:w, url:resolved[w]});
-      else{
+      else if(failedSet.has(w)){
+        // Transient network/rate-limit error: do NOT permanently mark batchMiss
+        dlState.errCnt++;
+        dlState.processed++;
+      }else{
         dlState.missedCnt++;
         dlState.processed++;
         await idbPutClip(w, {batchMiss:true, ts:Date.now()});
       }
+    }
+    if(rateLimited){
+      await new Promise(r=>setTimeout(r, 1400));
+      if(dlState.cancelled) return;
     }
     renderDownloadPanel();
 
@@ -1056,10 +1347,10 @@ async function startBatchAudio(scope){
               dlState.missedCnt++;
             }
           }else{
-            dlState.missedCnt++;
+            dlState.errCnt++;
           }
         }catch(e){
-          dlState.missedCnt++;
+          dlState.errCnt++;
         }
         dlState.processed++;
         renderDownloadPanel();
@@ -1069,12 +1360,16 @@ async function startBatchAudio(scope){
   }
 
   if(!dlState.cancelled){
-    const doneCnt=dlState.downloadedCnt, doneBytes=dlState.downloadedBytes;
+    const doneCnt=dlState.downloadedCnt, doneBytes=dlState.downloadedBytes, errCnt=dlState.errCnt||0;
     dlState.running=false;
     renderDownloadPanel();
     refreshCacheLabel();
     if(state.activePack) updatePackAudioBtnLive();
-    showToast(`${faNum(doneCnt)} صدای جدید (${fmtBytesFa(doneBytes)}) ذخیره شد!`, '✅ دانلود کامل شد', 't-human');
+    if(errCnt>0){
+      showToast(`${faNum(doneCnt)} صدای جدید (${fmtBytesFa(doneBytes)}) ذخیره شد · ${faNum(errCnt)} خطای موقت شبکه (دوباره بزن تا تکمیل شود)`, '⚠️ دانلود ناقص', 't-load', 3200);
+    }else{
+      showToast(`${faNum(doneCnt)} صدای جدید (${fmtBytesFa(doneBytes)}) ذخیره شد!`, '✅ دانلود کامل شد', 't-human');
+    }
   }
 }
 
@@ -1312,17 +1607,46 @@ function normDe(s){
     .replace(/[إأآ]/g,'ا').replace(/ي/g,'ی').replace(/ك/g,'ک');
 }
 
-function setTheme(t){
-  prefs.theme=t;
-  try{ localStorage.setItem(GLOBAL_THEME_KEY, t); }catch(e){}
-  document.documentElement.setAttribute('data-theme', t);
-  const b=document.getElementById('btnTheme'); if(b) b.textContent=(t==='dark')?'☀️':'🌙';
-  const cb=document.getElementById('setDark'); if(cb) cb.checked=(t==='dark');
+const _sysDarkMQ=(typeof window!=='undefined' && window.matchMedia)?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function resolveTheme(t){
+  if(t==='dark' || t==='light') return t;
+  return (_sysDarkMQ && _sysDarkMQ.matches)?'dark':'light';
+}
+function applyEffectiveTheme(t){
+  const mode=(t==='dark'||t==='light'||t==='system')?t:'system';
+  const eff=resolveTheme(mode);
+  document.documentElement.setAttribute('data-theme', eff);
+  document.documentElement.setAttribute('data-theme-mode', mode);
+  const b=document.getElementById('btnTheme');
+  if(b){
+    b.textContent=mode==='system'?'🌗':(eff==='dark'?'☀️':'🌙');
+    b.title=mode==='system'?'پوسته: هماهنگ با سیستم (لمس = تغییر)':(eff==='dark'?'پوسته: تیره (لمس = تغییر)':'پوسته: روشن (لمس = تغییر)');
+  }
+  const sel=document.getElementById('setThemeMode'); if(sel) sel.value=mode;
   const mc=document.querySelector('meta[name="theme-color"]');
-  if(mc) mc.setAttribute('content', t==='dark'?'#0b1220':getLevelCfg().themeColorLight);
+  if(mc) mc.setAttribute('content', eff==='dark'?'#0b1220':getLevelCfg().themeColorLight);
+  return eff;
+}
+function setTheme(t){
+  const mode=(t==='dark'||t==='light'||t==='system')?t:'system';
+  prefs.theme=mode;
+  try{ localStorage.setItem(GLOBAL_THEME_KEY, mode); }catch(e){}
+  applyEffectiveTheme(mode);
   savePrefs();
 }
-function toggleTheme(){ setTheme(prefs.theme==='dark'?'light':'dark'); }
+function toggleTheme(){
+  const order=['dark','light','system'];
+  const cur=order.includes(prefs.theme)?prefs.theme:'system';
+  const next=order[(order.indexOf(cur)+1)%order.length];
+  setTheme(next);
+  const lbl={dark:'پوستهٔ تیره', light:'پوستهٔ روشن', system:'پوستهٔ هماهنگ با سیستم'}[next];
+  showToast(lbl, '🎨 ظاهر', 't-tts', 1200);
+}
+if(_sysDarkMQ){
+  const _onSysTheme=()=>{ if((prefs.theme||'system')==='system') applyEffectiveTheme('system'); };
+  if(typeof _sysDarkMQ.addEventListener==='function') _sysDarkMQ.addEventListener('change', _onSysTheme);
+  else if(typeof _sysDarkMQ.addListener==='function') _sysDarkMQ.addListener(_onSysTheme);
+}
 function sanitizeB2State(){
   if(!prefs.showB2Grammar){
     if(String(state.verbFilter||'').startsWith('b2_')) state.verbFilter='all';
@@ -1359,7 +1683,11 @@ function toggleB2Mode(){
 
 function openSettings(){
   const cfg=getLevelCfg();
-  document.getElementById('setDark').checked=(prefs.theme==='dark');
+  const tm=document.getElementById('setThemeMode'); if(tm) tm.value=(prefs.theme==='dark'||prefs.theme==='light'||prefs.theme==='system')?prefs.theme:'system';
+  const fs=document.getElementById('setFontScale'); if(fs) fs.value=String(fontScale);
+  const dg=document.getElementById('setDailyGoal'); if(dg) dg.value=String(dailyGoal);
+  const ar=document.getElementById('setAudioRate'); if(ar) ar.value=String(audioRate);
+  const sd=document.getElementById('setSearchDeep'); if(sd) sd.checked=!!searchDeep;
   document.getElementById('setAllPacks').checked=!!prefs.includeExtra;
   const et=document.getElementById('setExtraTitle');
   const ed=document.getElementById('setExtraDesc');
@@ -1422,6 +1750,8 @@ function setSpeakingEl(el){
 }
 function stopAudio(){
   if(typeof scAutoTimer!=='undefined') clearTimeout(scAutoTimer);
+  if(typeof fcAudioTimer!=='undefined') clearTimeout(fcAudioTimer);
+  if(typeof scSwipeTimer!=='undefined') clearTimeout(scSwipeTimer);
   playSeq++;
   try{ audioPlayer.onended=null; audioPlayer.onerror=null; audioPlayer.pause(); audioPlayer.currentTime=0; }catch(e){}
   if(currentBlobUrl){ try{ URL.revokeObjectURL(currentBlobUrl); }catch(e){} currentBlobUrl=null; }
@@ -1518,6 +1848,7 @@ function playSource(srcUrl, rate, seq, displayWord, label, toastCls){
     audioPlayer.pause();
     audioPlayer.src=srcUrl;
     audioPlayer.playbackRate=rate;
+    audioPlayer.onloadedmetadata=()=>{ try{ audioPlayer.playbackRate=rate; }catch(e){} };
     audioPlayer.onended=()=>{ if(seq===playSeq){ setSpeakingEl(null); hideToastSoon(350); } resolve(true); };
     audioPlayer.onerror=()=>reject(new Error('audio_err'));
     const p=audioPlayer.play();
@@ -1556,7 +1887,7 @@ async function speakDe(rawText, el, silentFail=false){
   stopAudio();
   const seq=playSeq;
   setSpeakingEl(el);
-  const aRate=1.0, tRate=0.96;
+  const aRate=audioRate, tRate=Math.max(0.6, Math.min(1.5, Number((0.96*audioRate).toFixed(2))));
 
   if(prefs.audioMode==='human_first'){
     const single=extractSingleWord(rawText);
@@ -1613,10 +1944,16 @@ function exportProgress(){
   const payload={
     app:'Deutsch_A1_B2_Hub',
     type:'unified_4level_backup',
-    version:4,
+    version:5,
     exportedAt:new Date().toISOString(),
     activeLevel,
     theme:prefs.theme,
+    fontScale,
+    dailyGoal,
+    audioRate,
+    searchDeep,
+    userNotes,
+    dailyLog,
     levels:levelsPayload
   };
   const blob=new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
@@ -1674,8 +2011,24 @@ function importProgress(input){
           restoredLevels++;
         });
         if(!restoredLevels) throw new Error('empty');
-        if(obj.theme==='dark' || obj.theme==='light'){
+        if(obj.theme==='dark' || obj.theme==='light' || obj.theme==='system'){
           try{ localStorage.setItem(GLOBAL_THEME_KEY, obj.theme); }catch(e){}
+        }
+        if(obj.fontScale!==undefined) setFontScale(obj.fontScale);
+        if(obj.dailyGoal!==undefined) setDailyGoal(obj.dailyGoal);
+        if(obj.audioRate!==undefined) setAudioRate(obj.audioRate, false);
+        if(obj.searchDeep!==undefined) setSearchDeep(!!obj.searchDeep);
+        if(obj.userNotes && typeof obj.userNotes==='object'){
+          userNotes=Object.assign({}, userNotes, obj.userNotes);
+          saveUserNotes();
+        }
+        if(obj.dailyLog && typeof obj.dailyLog==='object'){
+          const merged=Object.assign({}, dailyLog);
+          Object.keys(obj.dailyLog).forEach(k=>{
+            merged[k]=Math.max(Number(merged[k]||0), Number(obj.dailyLog[k]||0));
+          });
+          dailyLog=merged;
+          saveDailyLog();
         }
         loadLevelContext(activeLevel);
         setTheme(prefs.theme);
@@ -1699,7 +2052,7 @@ function importProgress(input){
         if(obj.prefs && typeof obj.prefs==='object'){
           const curPf=safeJsonParse(cfg.prefKey, {});
           const mergedPf=Object.assign(curPf, obj.prefs);
-          mergedPf.theme=localStorage.getItem(GLOBAL_THEME_KEY)||'dark';
+          mergedPf.theme=localStorage.getItem(GLOBAL_THEME_KEY)||'system';
           try{ localStorage.setItem(cfg.prefKey, JSON.stringify(mergedPf)); }catch(e){}
         }
         loadLevelContext(activeLevel);
@@ -1764,6 +2117,7 @@ function clearHashSafely(){
 }
 function switchTab(t){
   stopAudio();
+  clearTimeout(scSwipeTimer);
   const sameTab=(state.tab===t);
   state.activeWordId=null;
   state.scDone=false;
@@ -1804,6 +2158,7 @@ function openPack(pk, fromPop=false){
 }
 function goBack(fromPop=false){
   stopAudio();
+  clearTimeout(scSwipeTimer);
   if(state.activeWordId){
     state.activeWordId=null;
     state.tab=state.wordReturnTab||state.tab;
@@ -2102,6 +2457,7 @@ function quickMarkCard(id, grade, btn){
     const pill=card.querySelector('.m-pill');
     if(pill){
       if(res.box>=4){ pill.textContent='✓ مسلط'; pill.className='m-pill st-ok'; }
+      else if(res.box===1 && (res.hard||0)>=2){ pill.textContent=`⚠ سخت · جعبه ${faNum(res.box)}`; pill.className='m-pill st-hard'; }
       else{ pill.textContent=`جعبه ${faNum(res.box)} · مرور`; pill.className='m-pill st-learn'; }
     }
     card.querySelectorAll('.m-btn').forEach(b=>b.classList.remove('active'));
@@ -2143,6 +2499,7 @@ function renderWordCard(x, opts={}){
   let statusHtml='<span class="m-pill">تازه</span>';
   if(p){
     if(p.box>=4) statusHtml='<span class="m-pill st-ok">✓ مسلط</span>';
+    else if(p.box===1 && (p.hard||0)>=2) statusHtml=`<span class="m-pill st-hard">⚠ سخت (${faNum(p.hard)})</span>`;
     else statusHtml=`<span class="m-pill st-learn">جعبه ${faNum(p.box)}</span>`;
   }
 
@@ -2175,6 +2532,7 @@ function renderWordCard(x, opts={}){
     ${renderExampleBox(x, masked)}
     ${renderConjBox(x)}
     ${noteHtml}
+    ${renderUserNoteHtml(x)}
     <div class="wc-foot">
       <div class="m-actions">
         ${statusHtml}
@@ -2229,6 +2587,7 @@ function renderLessonsHome(){
         <button class="hstat" onclick="switchTab('review')"><b>${faNum(getTodayCount())}</b><span>مرور امروز</span></button>
         <button class="hstat" onclick="switchTab('verbs')"><b>${faNum(scoped.filter(x=>x.k==='verb').length)}</b><span>فعل ۶شخصی</span></button>
       </div>
+      ${renderHeroGoalHtml()}
     </section>
 
     <div class="sec-lbl"><span>${cfg.secLessonsTitle}</span><small>${cfg.secLessonsSub}</small></div>
@@ -2271,6 +2630,7 @@ function renderLessonsHome(){
     if(activeLevel!=='B2'){
       html+=`<div class="sec-lbl"><span>📦 بسته‌های تکمیلی ${activeLevel} (فعال‌شده از تنظیمات)</span></div>`;
     }
+    html+=`<div class="pack-extras-grid">`;
     cfg.optionalExtras.forEach(opt=>{
       const oSt=calcPackStats(getPackItems(opt.pk));
       html+=`
@@ -2285,6 +2645,7 @@ function renderLessonsHome(){
         </button>
       `;
     });
+    html+=`</div>`;
   }
   document.getElementById('appView').innerHTML=html;
 }
@@ -2297,7 +2658,7 @@ function updatePackBannerLive(){
   const bar=document.getElementById('packBannerFill');
   const mc=document.getElementById('scMasteryChip');
   if(txt) txt.innerHTML=`<span>تسلط این درس: ${faNum(st.mastered)} از ${faNum(st.total)}</span><span>${faNum(st.pct)}٪</span>`;
-  if(bar) bar.style.width=st.pct+'%';
+  if(bar){ bar.style.width=st.pct+'%'; bar.classList.toggle('done', st.pct===100); }
   if(mc) mc.textContent=`تسلط: ${faNum(st.pct)}٪`;
 }
 
@@ -2305,6 +2666,8 @@ function updatePackBannerLive(){
 // SINGLE-CARD HORIZONTAL SWIPE ENGINE (v1.2)
 // =========================================================
 let scAutoTimer=null;
+let scSwipeTimer=null;
+let fcAudioTimer=null;
 let scCurrentList=[];
 let scContext='pack'; // 'pack' | 'verbs'
 
@@ -2388,6 +2751,7 @@ function scheduleCardAutoSpeak(delay=110){
 
 function scGo(delta, fromSwipe=false){
   if(!scCurrentList.length) return;
+  clearTimeout(scSwipeTimer);
   clearTimeout(scAutoTimer);
   stopAudio();
   const curIdx=getActiveDeckIdx();
@@ -2427,6 +2791,7 @@ function scJumpTo(idxVal){
   if(isNaN(n) || !scCurrentList.length) return;
   const clamped=Math.max(0, Math.min(scCurrentList.length-1, n));
   if(clamped===getActiveDeckIdx() && !state.scDone) return;
+  clearTimeout(scSwipeTimer);
   clearTimeout(scAutoTimer);
   stopAudio();
   state.scDone=false;
@@ -2438,6 +2803,7 @@ function scJumpTo(idxVal){
 }
 
 function scRestartDeck(){
+  clearTimeout(scSwipeTimer);
   clearTimeout(scAutoTimer);
   stopAudio();
   state.scDone=false;
@@ -2489,6 +2855,7 @@ function renderSingleFocusCard(x, opts={}){
   let statusHtml='<span class="m-pill">تازه</span>';
   if(p){
     if(p.box>=4) statusHtml='<span class="m-pill st-ok">✓ مسلط</span>';
+    else if(p.box===1 && (p.hard||0)>=2) statusHtml=`<span class="m-pill st-hard">⚠ سخت (${faNum(p.hard)})</span>`;
     else statusHtml=`<span class="m-pill st-learn">جعبه ${faNum(p.box)}</span>`;
   }
 
@@ -2527,6 +2894,7 @@ function renderSingleFocusCard(x, opts={}){
       ${renderExampleBox(x, masked)}
       ${renderConjBox(x, !!opts.openConj)}
       ${noteHtml}
+      ${renderUserNoteHtml(x)}
       <div class="wc-foot">
         <div class="m-actions">
           <button class="m-btn know ${mastered?'active':''}" onclick="quickMarkCard('${esc(x.id)}','know',this)">✓ بلدم</button>
@@ -2566,7 +2934,7 @@ function renderSingleCardStage(list, deckTitle, masteryPct){
   const hasNext=(idx < list.length - 1);
   const hasPrev=(idx > 0);
 
-  return `
+  return `<div class="sc-wrap-desk">
     <div class="sc-prog-wrap">
       <span id="scCounter" class="sc-counter">${faNum(idx+1)} از ${faNum(list.length)}</span>
       <div class="sc-scrub-box" title="برای پرش سریع به هر کلمه بکش">
@@ -2588,7 +2956,7 @@ function renderSingleCardStage(list, deckTitle, masteryPct){
       <button class="sc-nbtn next-pri" onclick="scGo(1)">${hasNext?'بعدی ←':'پایان ✓'}</button>
     </div>
     <div class="sc-hint-line">👈 با یک انگشت از راست به چپ بکش برای کلمهٔ بعدی${prefs.cardAutoAudio!==false?' · تلفظ خودکار روشن است':''}</div>
-  `;
+  </div>`;
 }
 
 function attachSingleCardSwipe(){
@@ -2599,7 +2967,7 @@ function attachSingleCardSwipe(){
   let sx=0, sy=0, dx=0, dy=0, t0=0, active=false, locked=null; // locked: 'h' | 'v' | null
 
   const startDrag=(x, y, target)=>{
-    if(target && target.closest('input, select, textarea, a')) return;
+    if(target && target.closest('input, select, textarea, a, .unote-box, .spd-pill')) return;
     sx=x; sy=y; dx=0; dy=0; t0=Date.now(); active=true; locked=null;
   };
 
@@ -2670,16 +3038,18 @@ function attachSingleCardSwipe(){
     const goPrev=((dx > 62) || (dx > 24 && vel > 0.34)) && curIdx > 0;
 
     if(goNext){
+      clearTimeout(scSwipeTimer);
       card.style.transition='transform .17s cubic-bezier(.22,1,.36,1), opacity .16s ease';
       card.style.transform='translate3d(-112%, 0, 0) rotate(-7deg)';
       card.style.opacity='0';
       if(ghost){ ghost.style.transform='scale(1) translateY(0)'; ghost.style.opacity='1'; }
-      setTimeout(()=>scGo(1, true), 155);
+      scSwipeTimer=setTimeout(()=>{ scSwipeTimer=null; if(card.isConnected && !state.scDone) scGo(1, true); }, 155);
     }else if(goPrev){
+      clearTimeout(scSwipeTimer);
       card.style.transition='transform .17s cubic-bezier(.22,1,.36,1), opacity .16s ease';
       card.style.transform='translate3d(112%, 0, 0) rotate(7deg)';
       card.style.opacity='0';
-      setTimeout(()=>scGo(-1, true), 155);
+      scSwipeTimer=setTimeout(()=>{ scSwipeTimer=null; if(card.isConnected && !state.scDone) scGo(-1, true); }, 155);
     }else{
       card.style.transform='';
       if(ghost){ ghost.style.transform=''; ghost.style.opacity=''; }
@@ -2716,6 +3086,20 @@ function attachSingleCardSwipe(){
 window.addEventListener('keydown', e=>{
   if(document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
   if(state.activeWordId) return;
+  if(state.tab==='review' && state.session){
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undoLastReview(); return; }
+    const s=state.session;
+    if(s.done) return;
+    if(s.mode==='standard' || s.mode==='reverse' || s.mode==='verb_b2'){
+      if(e.key===' '){ e.preventDefault(); if(!s.flipped) flipFlashcard(); else speakDe(s.queue[s.idx].lm, null); }
+      else if(s.flipped && e.key==='1'){ e.preventDefault(); rateFlashcard('again'); }
+      else if(s.flipped && e.key==='2'){ e.preventDefault(); rateFlashcard('good'); }
+      else if(s.flipped && e.key==='3'){ e.preventDefault(); rateFlashcard('easy'); }
+    }else if((s.mode==='article' && s.artPicked) || (s.mode==='prep_case' && s.prepPicked) || (s.mode==='cloze' && s.clozeState)){
+      if(e.key==='Enter' || e.key===' '){ e.preventDefault(); nextArticleCard(); }
+    }
+    return;
+  }
   const inPackCards=(state.tab==='lessons' && state.activePack && prefs.studyLayout==='cards');
   const inVerbCards=(state.tab==='verbs' && prefs.verbLayout==='cards');
   if(!inPackCards && !inVerbCards) return;
@@ -2774,6 +3158,7 @@ function renderPackDetail(){
         </div>
         <div class="sc-mini-acts">
           <button id="scAutoBtn" class="sc-pill-btn ${prefs.cardAutoAudio!==false?'on':''}" onclick="toggleCardAutoAudio()">${prefs.cardAutoAudio!==false?'🔊 خودکار':'🔇 بی‌صدا'}</button>
+          ${renderSpeedPillHtml()}
           <button class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderPackDetail()" title="مخفی‌کردن معنی کلمه و ترجمهٔ جمله">👁️</button>
           <button id="packAudioBtn" class="sc-pill-btn dl-pill" onclick="startBatchAudio('${esc(state.activePack)}')">📥 دانلود صوت درس</button>
           <button class="sc-pill-btn" onclick="startDeckReview('${esc(state.activePack)}')" title="آزمون لایتنر این درس">🎯 آزمون</button>
@@ -2781,7 +3166,7 @@ function renderPackDetail(){
       </div>
       <div class="sc-filter-row">
         ${chipDef.map(([k,lbl])=>`<button class="chip ${state.packFilter===k?'active':''}" onclick="state.packFilter='${k}';state.scDone=false;setPackIdx('${esc(state.activePack)}',0);renderPackDetail();if(prefs.cardAutoAudio!==false)scheduleCardAutoSpeak(120)">${lbl}</button>`).join('')}
-        <button class="chip ${state.onlyUnmastered?'active':''}" onclick="state.onlyUnmastered=!state.onlyUnmastered;state.scDone=false;setPackIdx('${esc(state.activePack)}',0);renderPackDetail()">🎯 یادنگرفته</button>
+        <button class="chip ${state.onlyUnmastered?'active':''}" onclick="state.onlyUnmastered=!state.onlyUnmastered;state.scDone=false;setPackIdx('${esc(state.activePack)}',0);renderPackDetail();if(prefs.cardAutoAudio!==false)scheduleCardAutoSpeak(120)">🎯 یادنگرفته</button>
       </div>
     </div>`;
 
@@ -2813,7 +3198,7 @@ function renderPackDetail(){
         <button class="vseg-btn active" onclick="setStudyLayout('list')">📋 لیست</button>
       </div>
       <div class="tool-pills">
-        <button class="quiz-pill ${state.onlyUnmastered?'unseen-on':''}" onclick="state.onlyUnmastered=!state.onlyUnmastered;renderPackDetail()">🎯 یادنگرفته</button>
+        <button class="quiz-pill ${state.onlyUnmastered?'unseen-on':''}" onclick="state.onlyUnmastered=!state.onlyUnmastered;state.limit=60;renderPackDetail()">🎯 یادنگرفته</button>
         <button class="quiz-pill ${state.quizMask?'on':''}" onclick="state.quizMask=!state.quizMask;renderPackDetail()">👁️ مخفی معنی</button>
       </div>
     </div>
@@ -2822,7 +3207,7 @@ function renderPackDetail(){
   if(!filtered.length){
     html+=`<div class="empty-state">${state.onlyUnmastered?'🎉 آفرین! همهٔ واژگان این بخش را بلدی.':'موردی در این دسته وجود ندارد.'}</div>`;
   }else{
-    html+=filtered.slice(0,state.limit).map(x=>renderWordCard(x,{quizMask:state.quizMask})).join('');
+    html+=`<div class="wcards-grid">${filtered.slice(0,state.limit).map(x=>renderWordCard(x,{quizMask:state.quizMask})).join('')}</div>`;
     if(filtered.length>state.limit){
       html+=`<button class="btn-more" onclick="state.limit+=60;renderPackDetail()">نمایش موارد بیشتر (${faNum(filtered.length-state.limit)} باقی‌مانده)…</button>`;
     }
@@ -2920,11 +3305,63 @@ function matchPrefixWordFast(x, qL, qN, isFa){
   }
 }
 
-function sortPrefixMatches(items, rawQ, alreadySorted=false){
+function getDeepSearchMeta(x){
+  if(x._deep) return x._deep;
+  let plRaw='';
+  if(x.pl && !/بدون جمع|نام خاص|معمولاً/.test(x.pl)) plRaw=String(x.pl);
+  const plN=normSearchStr(plRaw);
+  const plL=plRaw.toLowerCase();
+  const fParts=[];
+  if(x.k==='verb'){
+    [x.vp, x.vpr, x.vpe, x.vpt, x.vpf, x.vk1, x.vk2, x.vk2p, x.vimp].forEach(val=>{
+      if(val) fParts.push(String(val).replace(/(?:^|[؛·,;]\s*)(?:ich|du|er\/sie\/es|er\/sie|wir|ihr|sie\/Sie|Sie)\s*:\s*/gi, ' '));
+    });
+  }
+  const fRaw=fParts.join(' ');
+  const fL=fRaw.toLowerCase();
+  const fN=normSearchStr(fRaw);
+  const exRaw=String(x.ex||'');
+  const exL=exRaw.toLowerCase();
+  const exN=normSearchStr(exRaw);
+  const exfN=normSearchStr(String(x.exf||''));
+  const mnN=normSearchStr(String(x.mn||''));
+  x._deep={plL, plN, fL, fN, exL, exN, exfN, mnN};
+  return x._deep;
+}
+
+function matchDeepFast(x, qL, qN, isFa){
+  if(qN.length<2) return null;
+  const dm=getDeepSearchMeta(x);
+  if(!isFa){
+    const deM=getDeSearchMeta(x);
+    if(deM.rL.includes(qL) || deM.rN.includes(qN) || deM.cL.includes(qL) || deM.cN.includes(qN)){
+      return {rank:4, len:deM.cLen, isLong:deM.isLong, badge:'در واژه', badgeCls:''};
+    }
+    if(dm.plN && (dm.plL.includes(qL) || dm.plN.includes(qN))){
+      return {rank:5, len:deM.cLen, isLong:deM.isLong, badge:'جمع', badgeCls:''};
+    }
+    if(dm.fN && (dm.fL.includes(qL) || dm.fN.includes(qN))){
+      return {rank:6, len:deM.cLen, isLong:deM.isLong, badge:'صرف فعل', badgeCls:''};
+    }
+    if(dm.exN && (dm.exL.includes(qL) || dm.exN.includes(qN))){
+      return {rank:7, len:deM.cLen, isLong:deM.isLong, badge:'در مثال', badgeCls:'ex'};
+    }
+  }else{
+    if(dm.mnN && dm.mnN.includes(qN)){
+      return {rank:5, len:String(x.mn||'').length, isLong:0, badge:'در معنی', badgeCls:''};
+    }
+    if(dm.exfN && dm.exfN.includes(qN)){
+      return {rank:7, len:String(x.exf||'').length, isLong:0, badge:'در مثال', badgeCls:'ex'};
+    }
+  }
+  return null;
+}
+
+function sortPrefixMatchesWithMeta(items, rawQ, alreadySorted=false, allowDeep=false){
   const q=String(rawQ||'').trim();
   if(!q){
-    if(alreadySorted) return items;
-    return items.slice().sort((a,b)=>cmpDe(getCleanHw(a), getCleanHw(b)));
+    const arr=alreadySorted?items:items.slice().sort((a,b)=>cmpDe(getCleanHw(a), getCleanHw(b)));
+    return arr.map(x=>({x, badge:'', badgeCls:''}));
   }
   const qL=q.toLowerCase();
   const qN=normSearchStr(q);
@@ -2932,8 +3369,13 @@ function sortPrefixMatches(items, rawQ, alreadySorted=false){
   const scored=[];
   for(let i=0;i<items.length;i++){
     const x=items[i];
-    const m=matchPrefixWordFast(x, qL, qN, isFa);
-    if(m) scored.push({x, rank:m.rank, isLong:m.isLong, len:m.len});
+    let m=matchPrefixWordFast(x, qL, qN, isFa);
+    let badge='', badgeCls='';
+    if(!m && allowDeep){
+      m=matchDeepFast(x, qL, qN, isFa);
+      if(m){ badge=m.badge||''; badgeCls=m.badgeCls||''; }
+    }
+    if(m) scored.push({x, rank:m.rank, isLong:m.isLong, len:m.len, badge, badgeCls});
   }
   scored.sort((a,b)=>{
     if(a.rank!==b.rank) return a.rank-b.rank;
@@ -2943,7 +3385,11 @@ function sortPrefixMatches(items, rawQ, alreadySorted=false){
     if(cmp!==0) return cmp;
     return (LEVEL_RANK[a.x._lvl||'A1']??0)-(LEVEL_RANK[b.x._lvl||'A1']??0);
   });
-  return scored.map(s=>s.x);
+  return scored;
+}
+
+function sortPrefixMatches(items, rawQ, alreadySorted=false){
+  return sortPrefixMatchesWithMeta(items, rawQ, alreadySorted, false).map(s=>s.x);
 }
 
 // Compute exact display highlight length for umlaut-normalized German prefixes (e.g. "ueb" -> "Üb")
@@ -2979,7 +3425,7 @@ function highlightDePrefix(text, rawQ){
   return esc(text);
 }
 
-function renderCompactSuggestionRow(x, q, showLevel=false){
+function renderCompactSuggestionRow(x, q, showLevel=false, ctxBadge='', ctxCls=''){
   let badge='';
   if(x.k==='verb'){
     badge='<span class="sug-badge b-verb">⚡</span>';
@@ -2998,8 +3444,9 @@ function renderCompactSuggestionRow(x, q, showLevel=false){
   const mnShort=state.quizMask?'•••':escBidi(String(x.mn||'').split(/[؛،]/)[0].trim());
   const lvl=ID_INDEX.get(x.id)?.lvl||activeLevel;
   const lvlHtml=showLevel?`<span class="lvl-badge lb-${lvl}">${lvl}</span>`:'';
+  const ctxHtml=ctxBadge?`<span class="sug-ctx-badge ${ctxCls}">${esc(ctxBadge)}</span>`:'';
   return `<button class="sug-item" onclick="openWordPage('${esc(x.id)}')">
-    <span class="sug-de-grp">${badge}<span class="sug-lm">${highlightDePrefix(x.lm, q)}</span></span>
+    <span class="sug-de-grp">${badge}<span class="sug-lm">${highlightDePrefix(x.lm, q)}</span>${ctxHtml}</span>
     <span class="sug-right"><span class="sug-mn">${mnShort}</span>${lvlHtml}<span class="sug-arr">‹</span></span>
   </button>`;
 }
@@ -3058,6 +3505,13 @@ function openPackFromWord(pk, id, targetLvl=activeLevel){
   updateDueBadge();
   renderLevelBar();
   openPack(pk);
+  if(prefs.studyLayout==='list' && idx>=0){
+    if(idx>=state.limit){
+      state.limit=idx+20;
+      renderPackDetail();
+    }
+    scrollToRestoredWord(id, 0);
+  }
   if(switched){
     const found=ID_INDEX.get(id);
     showToast(`${activeLevel} · ${getPackLabelFa(pk, found?.item?.ls, activeLevel)}`, `🎯 انتقال به ${activeLevel}`, 't-human', 1700);
@@ -3077,17 +3531,23 @@ function renderWordPage(){
   const pkLbl=getPackLabelFa(x.pk, x.ls, lvl);
   document.getElementById('topSub').textContent=`${kindLbl} · سطح ${lvl} · ${pkLbl}`;
 
-  const backLbl=(state.wordReturnTab==='verbs')?'→ بازگشت به افعال':'→ بازگشت به جست‌وجو';
+  const backLblMap={verbs:'→ بازگشت به افعال', lessons:'→ بازگشت به درس‌ها', review:'→ بازگشت به مرور', search:'→ بازگشت به جست‌وجو'};
+  const backLbl=backLblMap[state.wordReturnTab]||'→ بازگشت به جست‌وجو';
   const view=document.getElementById('appView');
   view.innerHTML=`
+    <div class="sc-wrap-desk">
     <div class="wd-topstrip">
-      <button class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderWordPage()">👁️ ${state.quizMask?'نمایش معنی‌ها':'مخفی معنی و جمله'}</button>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <button class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderWordPage()">👁️ ${state.quizMask?'نمایش معنی‌ها':'مخفی معنی و جمله'}</button>
+        ${renderSpeedPillHtml()}
+      </div>
       <button class="sc-pill-btn" onclick="openPackFromWord('${esc(x.pk)}','${esc(x.id)}','${lvl}')">📖 رفتن به ${lvl} · ${pkLbl}</button>
     </div>
     ${renderSingleFocusCard(x, {openConj: x.k==='verb', showPackTag: true, showLevelBadge: true, itemLevel: lvl})}
     <div class="wd-dock">
       <button class="sc-nbtn say" data-say="${esc(x.lm)}" onclick="speakDe(this.dataset.say,this)">🔊 تلفظ دوباره</button>
       <button class="sc-nbtn" onclick="goBack()">${backLbl}</button>
+    </div>
     </div>
   `;
 }
@@ -3126,7 +3586,8 @@ function renderVerbsTab(){
     return (x.vtg||[]).includes(f);
   });
   const q=state.verbQuery.trim();
-  const filtered=sortPrefixMatches(baseFiltered, q, true);
+  const filteredMeta=sortPrefixMatchesWithMeta(baseFiltered, q, true, searchDeep);
+  const filtered=filteredMeta.map(m=>m.x);
 
   const hasModal=allV.some(x=>(x.vtg||[]).includes('وجهی'));
   const hasFvg=allV.some(x=>(x.vtg||[]).includes('اسم-فعل (FVG)'));
@@ -3163,6 +3624,7 @@ function renderVerbsTab(){
             </div>
             <div class="sc-mini-acts">
               <button id="scAutoBtn" class="sc-pill-btn ${prefs.cardAutoAudio!==false?'on':''}" onclick="toggleCardAutoAudio()">${prefs.cardAutoAudio!==false?'🔊 خودکار':'🔇 بی‌صدا'}</button>
+              ${renderSpeedPillHtml()}
               <button id="vcMaskBtn" class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderVerbsTab()" title="مخفی‌کردن معنی کلمه و ترجمهٔ جمله">👁️</button>
               <button class="sc-pill-btn dl-pill" onclick="startBatchAudio('verbs')">📥 دانلود صوت افعال</button>
               <button class="sc-pill-btn" onclick="startDeckReview('verbs')">🎯 آزمون</button>
@@ -3191,8 +3653,8 @@ function renderVerbsTab(){
     const sugBox=document.getElementById('verbSuggestBox');
     if(q){
       if(filtered.length){
-        const showSug=filtered.slice(0, 10);
-        sugBox.innerHTML=`<div class="sug-box inline-dd">${showSug.map(x=>renderCompactSuggestionRow(x, q)).join('')}</div>`;
+        const showSug=filteredMeta.slice(0, 10);
+        sugBox.innerHTML=`<div class="sug-box inline-dd">${showSug.map(m=>renderCompactSuggestionRow(m.x, q, false, m.badge, m.badgeCls)).join('')}</div>`;
       }else{
         sugBox.innerHTML=`<div class="sug-box inline-dd"><div style="padding:10px;text-align:center;font-size:.76rem;color:var(--muted)">فعلی با این شروع پیدا نشد.</div></div>`;
       }
@@ -3247,13 +3709,14 @@ function renderVerbsTab(){
       sugBox.innerHTML='';
       listBox.innerHTML=`<div class="empty-state">فعلی که با «${esc(q)}» شروع شود پیدا نشد.</div>`;
     }else{
-      const shown=filtered.slice(0, state.limit);
+      const shown=filteredMeta.slice(0, state.limit);
       sugBox.innerHTML='';
       listBox.innerHTML=`<div class="sug-head"><span>نزدیک‌ترین فعل‌ها (${faNum(filtered.length)} مورد)</span><span>لمس = صفحهٔ فعل</span></div>
-        <div class="sug-box">${shown.map(x=>renderCompactSuggestionRow(x, q)).join('')}
+        <div class="sug-box desk-grid">${shown.map(m=>renderCompactSuggestionRow(m.x, q, false, m.badge, m.badgeCls)).join('')}
         ${filtered.length>state.limit?`<button class="sug-more-btn" onclick="state.limit+=40;renderVerbsTab()">نمایش فعل‌های بیشتر (${faNum(filtered.length-state.limit)} باقی‌مانده)…</button>`:''}
         </div>`;
     }
+    scheduleSaveResume();
     return;
   }
 
@@ -3262,7 +3725,7 @@ function renderVerbsTab(){
   if(!filtered.length){
     listHtml=`<div class="empty-state">فعلی با این فیلتر پیدا نشد.</div>`;
   }else{
-    listHtml=filtered.slice(0,state.limit).map(x=>renderWordCard(x,{quizMask:state.quizMask})).join('');
+    listHtml=`<div class="wcards-grid">${filtered.slice(0,state.limit).map(x=>renderWordCard(x,{quizMask:state.quizMask})).join('')}</div>`;
     if(filtered.length>state.limit){
       listHtml+=`<button class="btn-more" onclick="state.limit+=50;renderVerbsTab()">نمایش فعل‌های بیشتر (${faNum(filtered.length-state.limit)} باقی‌مانده)…</button>`;
     }
@@ -3292,6 +3755,260 @@ function isCleanPrepCaseItem(x){
   return true;
 }
 
+
+// =========================================================
+// v3.9 CLOZE (FILL-IN-THE-BLANK) ENGINE & UNDO HISTORY
+// =========================================================
+const CLOZE_STOPWORDS=new Set(['ich','du','er','sie','es','wir','ihr','der','die','das','den','dem','des','ein','eine','einen','einem','einer','eines','und','oder','aber','nicht','noch','schon','sehr','auch','hier','dort','mit','von','bei','aus','für','auf','über','unter','vor','nach','durch','gegen','ohne','um','zu','in','im','an','am','als','wie','was','wer','wo','wann','warum','dass','wenn','weil','ob','sich','mich','mir','dich','dir','uns','euch','ihm','ihn','ihnen','mein','meine','dein','deine','sein','seine','ist','sind','war','waren','bin','bist','seid','hat','haben','habe','hast','habt','wird','werden','kann','muss','soll','will','darf','mag','etw','jdn','jdm','bzw','usw','ca']);
+
+function escRx(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+function extractVerbFormsForCloze(x){
+  const forms=new Set();
+  [x.vp, x.vpt, x.vpf, x.vk2t, x.vimp, x.vpr, x.vpe, x.vk1, x.vk2].forEach(val=>{
+    if(!val) return;
+    const cleaned=String(val).replace(/(?:^|[؛·,;]\s*)(?:ich|du|er\/sie\/es|er\/sie|wir|ihr|sie\/Sie|Sie)\s*:\s*/gi, ' ');
+    cleaned.split(/[\s؛·,;\/!?.()]+/).forEach(tok=>{
+      const t=tok.trim();
+      if(t.length>=2 && /^[A-Za-zÄÖÜäöüß-]+$/.test(t) && !CLOZE_STOPWORDS.has(t.toLowerCase())) forms.add(t);
+    });
+  });
+  return Array.from(forms);
+}
+
+function findTokenMatchInSentence(sent, candidate, allowStem=false){
+  if(!candidate || candidate.length<2) return null;
+  const rxExact=new RegExp(`(?<![A-Za-zÄÖÜäöüß])(${escRx(candidate)})(?![A-Za-zÄÖÜäöüß])`, 'i');
+  const m1=rxExact.exec(sent);
+  if(m1) return {start:m1.index, end:m1.index+m1[1].length, text:m1[1], score:candidate.length*3+10};
+  if(allowStem && candidate.length>=4){
+    const stem=candidate.replace(/(?:en|eln|ern|er|es|em|e|n|s)$/i,'');
+    if(stem.length>=3){
+      const rxStem=new RegExp(`(?<![A-Za-zÄÖÜäöüß])(${escRx(stem)}[A-Za-zÄÖÜäöüß]{0,5})(?![A-Za-zÄÖÜäöüß])`, 'i');
+      const m2=rxStem.exec(sent);
+      if(m2 && !CLOZE_STOPWORDS.has(m2[1].toLowerCase())){
+        return {start:m2.index, end:m2.index+m2[1].length, text:m2[1], score:stem.length*2};
+      }
+    }
+  }
+  return null;
+}
+
+function buildClozeData(x){
+  const sent=String(x?.ex||'').trim();
+  if(!sent) return null;
+  const lmRaw=String(x.lm||'').trim();
+  const lmClean=lmRaw.replace(/\([^)]*\)/g,' ').replace(/\b(?:sich|etw\.?|jdn\.?|jdm\.?|jd\.?)\b/gi,' ').replace(/[.!?…]+$/g,'').replace(/\s+/g,' ').trim();
+
+  const parts=lmClean.split(/[\/,]/).map(s=>s.trim()).filter(Boolean);
+  for(const pt of parts){
+    const wCount=pt.split(/\s+/).length;
+    if(wCount<=3 && pt.length>=2){
+      const m=findTokenMatchInSentence(sent, pt, false);
+      if(m) return {before:sent.slice(0,m.start), answer:m.text, after:sent.slice(m.end)};
+    }
+  }
+
+  if(x.k==='verb'){
+    const forms=extractVerbFormsForCloze(x).sort((a,b)=>b.length-a.length);
+    for(const f of forms){
+      const m=findTokenMatchInSentence(sent, f, false);
+      if(m) return {before:sent.slice(0,m.start), answer:m.text, after:sent.slice(m.end)};
+    }
+    const words=lmClean.split(/\s+/).filter(w=>w.length>=3);
+    for(const w of words.sort((a,b)=>b.length-a.length)){
+      const m=findTokenMatchInSentence(sent, w, true);
+      if(m) return {before:sent.slice(0,m.start), answer:m.text, after:sent.slice(m.end)};
+    }
+  }
+
+  if(x.k==='noun'){
+    if(x.pl && !/بدون جمع|نام خاص|معمولاً/.test(x.pl)){
+      const plTok=String(x.pl).replace(/^(?:die|der|das)\s+/i,'').split(/[\/,;؛]/)[0].trim();
+      const mPl=findTokenMatchInSentence(sent, plTok, true);
+      if(mPl) return {before:sent.slice(0,mPl.start), answer:mPl.text, after:sent.slice(mPl.end)};
+    }
+    const nBase=parts[0]||lmClean;
+    const mN=findTokenMatchInSentence(sent, nBase, true);
+    if(mN) return {before:sent.slice(0,mN.start), answer:mN.text, after:sent.slice(mN.end)};
+  }
+
+  const tokens=(lmClean.match(/[A-Za-zÄÖÜäöüß-]{2,}/g)||[]).filter(w=>!CLOZE_STOPWORDS.has(w.toLowerCase())).sort((a,b)=>b.length-a.length);
+  for(const tok of tokens){
+    const m=findTokenMatchInSentence(sent, tok, true);
+    if(m) return {before:sent.slice(0,m.start), answer:m.text, after:sent.slice(m.end)};
+  }
+  const allLmToks=(lmClean.match(/[A-Za-zÄÖÜäöüß-]{2,}/g)||[]).sort((a,b)=>b.length-a.length);
+  for(const tok of allLmToks){
+    const m=findTokenMatchInSentence(sent, tok, false);
+    if(m) return {before:sent.slice(0,m.start), answer:m.text, after:sent.slice(m.end)};
+  }
+  const sentToks=[];
+  const reTok=/[A-Za-zÄÖÜäöüß-]{3,}/g;
+  let mt;
+  while((mt=reTok.exec(sent))!==null){
+    if(!CLOZE_STOPWORDS.has(mt[0].toLowerCase())) sentToks.push({start:mt.index, end:mt.index+mt[0].length, text:mt[0]});
+  }
+  if(sentToks.length){
+    sentToks.sort((a,b)=>b.text.length-a.text.length);
+    const pick=sentToks[0];
+    return {before:sent.slice(0,pick.start), answer:pick.text, after:sent.slice(pick.end)};
+  }
+  return null;
+}
+
+function getOrBuildCloze(s){
+  if(!s || s.mode!=='cloze') return null;
+  const cur=s.queue[s.idx];
+  if(!cur) return null;
+  if(!s.clozeData || s.clozeData.wid!==cur.id){
+    const cd=buildClozeData(cur);
+    s.clozeData=cd?Object.assign({wid:cur.id}, cd):null;
+  }
+  return s.clozeData;
+}
+
+function normClozeAns(str){
+  return String(str||'').trim()
+    .replace(/^[.,!?;:„“"«»()\s]+|[.,!?;:„“"«»()\s]+$/g,'')
+    .replace(/\s+/g,' ');
+}
+
+function pushUndoSnapshot(s, cur, reinsertedAt=-1){
+  if(!s.history) s.history=[];
+  const pKey=progKey(cur);
+  const prevProg=progress[pKey]?Object.assign({}, progress[pKey]):null;
+  const tk=todayKey();
+  seedTodayLogIfMissing();
+  s.history.push({
+    idx:s.idx,
+    curId:cur.id,
+    pKey,
+    prevProg,
+    prevRight:s.rightCnt,
+    prevAgain:s.againCnt,
+    reinsertedAt,
+    prevFlipped:!!s.flipped,
+    dayKey:tk,
+    prevStats:Object.assign({}, stats),
+    prevDailyCount:Number(dailyLog[tk]||0)
+  });
+  if(s.history.length>50) s.history.shift();
+}
+
+function undoLastReview(){
+  const s=state.session;
+  if(!s || !s.history || !s.history.length) return;
+  stopAudio();
+  const h=s.history.pop();
+  if(h.reinsertedAt>=0 && s.queue[h.reinsertedAt]?.id===h.curId){
+    s.queue.splice(h.reinsertedAt, 1);
+  }
+  if(h.prevProg) progress[h.pKey]=Object.assign({}, h.prevProg);
+  else delete progress[h.pKey];
+  stats=Object.assign({}, h.prevStats);
+  if(h.dayKey){ dailyLog[h.dayKey]=Math.max(0, Number(h.prevDailyCount||0)); saveDailyLog(); }
+  saveProgress();
+  saveStats();
+  LEVEL_SUM_CACHE[activeLevel]=null;
+  s.idx=h.idx;
+  s.rightCnt=h.prevRight;
+  s.againCnt=h.prevAgain;
+  s.done=false;
+  s.flipped=(s.mode==='standard'||s.mode==='reverse'||s.mode==='verb_b2')?h.prevFlipped:false;
+  s.artPicked=null;
+  s.prepPicked=null;
+  s.clozeState=null;
+  s.clozeInput='';
+  s.clozeHintLvl=0;
+  s.clozeShowMn=false;
+  s.clozeNote='';
+  s.clozeData=null;
+  updateDueBadge();
+  renderLevelBar(activeLevel);
+  renderActiveSession();
+  showToast('آخرین پاسخ بازگردانده شد', '↩ واگرد', 't-tts', 1400);
+}
+
+function insertClozeChar(ch){
+  const inp=document.getElementById('clozeIn');
+  if(!inp || inp.disabled) return;
+  const start=inp.selectionStart??inp.value.length;
+  const end=inp.selectionEnd??inp.value.length;
+  inp.value=inp.value.slice(0,start)+ch+inp.value.slice(end);
+  inp.focus();
+  try{ inp.setSelectionRange(start+ch.length, start+ch.length); }catch(e){}
+  if(state.session) state.session.clozeInput=inp.value;
+}
+function revealClozeHint(){
+  const s=state.session;
+  if(!s || s.done || s.clozeState) return;
+  s.clozeHintLvl=Math.min(3, (s.clozeHintLvl||0)+1);
+  const inp=document.getElementById('clozeIn');
+  if(inp) s.clozeInput=inp.value;
+  renderActiveSession();
+  const inp2=document.getElementById('clozeIn');
+  if(inp2) inp2.focus();
+}
+function toggleClozeMeaningHint(){
+  const s=state.session;
+  if(!s || s.done || s.clozeState) return;
+  s.clozeShowMn=!s.clozeShowMn;
+  const inp=document.getElementById('clozeIn');
+  if(inp) s.clozeInput=inp.value;
+  renderActiveSession();
+  const inp2=document.getElementById('clozeIn');
+  if(inp2) inp2.focus();
+}
+function submitClozeAnswer(forceReveal=false){
+  const s=state.session;
+  if(!s || s.done || s.clozeState) return;
+  const cur=s.queue[s.idx];
+  const cd=getOrBuildCloze(s);
+  if(!cur || !cd) return;
+  const inp=document.getElementById('clozeIn');
+  const rawUser=forceReveal?'':(inp?inp.value:(s.clozeInput||''));
+  const userNorm=normClozeAns(rawUser);
+  const targetNorm=normClozeAns(cd.answer);
+  let status='bad';
+  let note='';
+  if(forceReveal){
+    status='rev';
+  }else if(!userNorm){
+    showToast('پاسخ را تایپ کن یا «نمی‌دانم» را بزن', '✏️ جای‌خالی', 't-tts', 1400);
+    if(inp) inp.focus();
+    return;
+  }else if(userNorm.toLowerCase()===targetNorm.toLowerCase()){
+    status='ok';
+    if(userNorm!==targetNorm) note='حروف بزرگ/کوچک را هم در ذهن بسپار';
+  }else if(normDe(userNorm)===normDe(targetNorm)){
+    status='ok';
+    note=`املای دقیق با Umlaut/ß: ${targetNorm}`;
+  }
+  const ok=(status==='ok');
+  const insertAt=ok?-1:Math.min(s.queue.length, s.idx+4);
+  pushUndoSnapshot(s, cur, insertAt);
+  s.clozeInput=userNorm;
+  s.clozeState=status;
+  s.clozeNote=note;
+  updateItemProgress(cur, ok?'good':'again');
+  if(ok) s.rightCnt++;
+  else{
+    s.againCnt++;
+    s.queue.splice(insertAt, 0, cur);
+  }
+  renderActiveSession();
+  if(prefs.fcAutoAudio && cur.ex){
+    const idx=s.idx;
+    clearTimeout(fcAudioTimer);
+    fcAudioTimer=setTimeout(()=>{
+      if(state.tab==='review' && state.session===s && !s.done && s.idx===idx && s.queue[s.idx]===cur){
+        speakDe(cur.ex, null);
+      }
+    }, 150);
+  }
+}
+
 function getDeckCandidates(deck, mode){
   let pool=[];
   if(deck==='smart' || deck==='due'){
@@ -3311,6 +4028,8 @@ function getDeckCandidates(deck, mode){
     pool=pool.filter(isCleanPrepCaseItem);
   }else if(mode==='verb_b2'){
     pool=pool.filter(x=>x.k==='verb' && (x.vimp || x.vk2));
+  }else if(mode==='cloze'){
+    pool=pool.filter(x=>Boolean(x.ex && String(x.ex).trim().length>=6));
   }
   const now=Date.now();
   const due=[], unseen=[], later=[];
@@ -3374,6 +4093,13 @@ function startFlashcardSession(){
     flipped:false,
     artPicked:null,
     prepPicked:null,
+    clozeState:null,
+    clozeInput:'',
+    clozeHintLvl:0,
+    clozeShowMn:false,
+    clozeNote:'',
+    clozeData:null,
+    history:[],
     rightCnt:0,
     againCnt:0,
     done:false,
@@ -3388,21 +4114,33 @@ function autoSpeakFlashcardFront(){
   const s=state.session;
   if(!s || s.done || !prefs.fcAutoAudio) return;
   const cur=s.queue[s.idx];
+  const idx=s.idx;
   if(!cur) return;
   if(s.mode==='standard' || s.mode==='verb_b2' || s.mode==='prep_case'){
-    setTimeout(()=>speakDe(cur.lm, null), 160);
+    clearTimeout(fcAudioTimer);
+    fcAudioTimer=setTimeout(()=>{
+      if(state.tab==='review' && state.session===s && !s.done && !s.flipped && s.idx===idx && s.queue[s.idx]===cur){
+        speakDe(cur.lm, null);
+      }
+    }, 160);
   }
 }
 
 function flipFlashcard(){
   const s=state.session;
-  if(!s || s.done || s.mode==='article' || s.mode==='prep_case' || s.flipped) return;
+  if(!s || s.done || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze' || s.flipped) return;
   s.flipped=true;
   renderActiveSession();
   const cur=s.queue[s.idx];
+  const idx=s.idx;
   if(cur && prefs.fcAutoAudio && s.mode==='reverse'){
     const say=cur.k==='noun' && (cur.a==='der'||cur.a==='die'||cur.a==='das')?`${cur.a} ${cur.lm}`:cur.lm;
-    setTimeout(()=>speakDe(say, null), 140);
+    clearTimeout(fcAudioTimer);
+    fcAudioTimer=setTimeout(()=>{
+      if(state.tab==='review' && state.session===s && !s.done && s.flipped && s.idx===idx && s.queue[s.idx]===cur){
+        speakDe(say, null);
+      }
+    }, 140);
   }
 }
 
@@ -3411,10 +4149,11 @@ function rateFlashcard(grade){
   if(!s || s.done) return;
   const cur=s.queue[s.idx];
   if(!cur) return;
+  const insertAt=(grade==='again')?Math.min(s.queue.length, s.idx+4):-1;
+  pushUndoSnapshot(s, cur, insertAt);
   updateItemProgress(cur, grade);
   if(grade==='again'){
     s.againCnt++;
-    const insertAt=Math.min(s.queue.length, s.idx+4);
     s.queue.splice(insertAt, 0, cur);
   }else{
     s.rightCnt++;
@@ -3439,16 +4178,23 @@ function pickArticleChoice(choice){
   if(!cur) return;
   s.artPicked=choice;
   const ok=(choice===cur.a);
+  const insertAt=ok?-1:Math.min(s.queue.length, s.idx+4);
+  pushUndoSnapshot(s, cur, insertAt);
   updateItemProgress(cur, ok?'good':'again');
   if(ok) s.rightCnt++;
   else{
     s.againCnt++;
-    const insertAt=Math.min(s.queue.length, s.idx+4);
     s.queue.splice(insertAt, 0, cur);
   }
   renderActiveSession();
   if(prefs.fcAutoAudio){
-    setTimeout(()=>speakDe(`${cur.a} ${cur.lm}`, null), 120);
+    const idx=s.idx;
+    clearTimeout(fcAudioTimer);
+    fcAudioTimer=setTimeout(()=>{
+      if(state.tab==='review' && state.session===s && !s.done && s.idx===idx && s.queue[s.idx]===cur){
+        speakDe(`${cur.a} ${cur.lm}`, null);
+      }
+    }, 120);
   }
 }
 
@@ -3459,25 +4205,39 @@ function pickPrepChoice(choice){
   if(!cur) return;
   s.prepPicked=choice;
   const ok=(choice===cur.gt);
+  const insertAt=ok?-1:Math.min(s.queue.length, s.idx+4);
+  pushUndoSnapshot(s, cur, insertAt);
   updateItemProgress(cur, ok?'good':'again');
   if(ok) s.rightCnt++;
   else{
     s.againCnt++;
-    const insertAt=Math.min(s.queue.length, s.idx+4);
     s.queue.splice(insertAt, 0, cur);
   }
   renderActiveSession();
   if(prefs.fcAutoAudio && cur.ex){
-    setTimeout(()=>speakDe(cur.ex, null), 160);
+    const idx=s.idx;
+    clearTimeout(fcAudioTimer);
+    fcAudioTimer=setTimeout(()=>{
+      if(state.tab==='review' && state.session===s && !s.done && s.idx===idx && s.queue[s.idx]===cur){
+        speakDe(cur.ex, null);
+      }
+    }, 160);
   }
 }
 
 function nextArticleCard(){
+  stopAudio();
   const s=state.session;
   if(!s) return;
   s.idx++;
   s.artPicked=null;
   s.prepPicked=null;
+  s.clozeState=null;
+  s.clozeInput='';
+  s.clozeHintLvl=0;
+  s.clozeShowMn=false;
+  s.clozeNote='';
+  s.clozeData=null;
   s.flipped=false;
   if(s.idx>=s.queue.length) s.done=true;
   renderActiveSession();
@@ -3536,7 +4296,7 @@ function renderReviewDashboard(){
         </div>
       </div>`:`<button class="b2-hint-strip" onclick="toggleB2Mode()">🎓 روشن کردن دکمهٔ B2 ← فعال‌سازی تمرین حروف اضافه و امری/التزامی افعال</button>`;
 
-  document.getElementById('appView').innerHTML=`
+  document.getElementById('appView').innerHTML=`<div class="rev-dash-grid">
     <section class="rev-card">
       <div class="rev-head">
         <h3>📦 وضعیت جعبه‌های لایتنر</h3>
@@ -3549,11 +4309,12 @@ function renderReviewDashboard(){
         <div class="lbox b4"><b>${faNum(boxes[4])}</b><span>جعبه ۴<br>۱۴ روز</span></div>
         <div class="lbox b5"><b>${faNum(boxes[5])}</b><span>تسلط<br>کامل</span></div>
       </div>
+      ${renderGoalAndHeatmapHtml()}
     </section>
 
     <section class="rev-card">
       <div class="rev-head"><h3>🎮 تنظیم جلسهٔ مرور</h3></div>
-      <div class="mode-grid">
+      <div class="mode-grid cols-4">
         <button class="mode-btn ${state.revMode==='standard'?'active':''}" onclick="selectRevMode('standard')">
           <span class="mi">🃏</span><b>آلمانی ← فارسی</b><small>فلش‌کارت استاندارد</small>
         </button>
@@ -3562,6 +4323,9 @@ function renderReviewDashboard(){
         </button>
         <button class="mode-btn ${state.revMode==='reverse'?'active':''}" onclick="selectRevMode('reverse')">
           <span class="mi">🔄</span><b>فارسی ← آلمانی</b><small>یادآوری فعال</small>
+        </button>
+        <button class="mode-btn ${state.revMode==='cloze'?'active':''}" onclick="selectRevMode('cloze')">
+          <span class="mi">✏️</span><b>جای‌خالی (Cloze)</b><small>جمله و املا</small>
         </button>
       </div>
       ${b2ModesHtml}
@@ -3589,7 +4353,7 @@ function renderReviewDashboard(){
         ${startCount>0?`شروع مرور (${faNum(startCount)} کارت) ←`:'کارتی در این محدوده نیست'}
       </button>
     </section>
-  `;
+  </div>`;
 }
 
 function renderActiveSession(){
@@ -3599,6 +4363,7 @@ function renderActiveSession(){
   const subMap={
     article:'تمرین آرتیکل اسم‌ها (der / die / das)',
     reverse:'یادآوری فعال (فارسی ← آلمانی)',
+    cloze:'تمرین جای‌خالی و املای آلمانی در جمله (Cloze)',
     prep_case:'تمرین حالت حروف اضافه (مفعولی / باواسطه / دووجهی / ملکی)',
     verb_b2:'تمرین امری (Imp.) و التزامی دوم (Konj. II) افعال',
     standard:'فلش‌کارت لایتنر (آلمانی ← فارسی)'
@@ -3619,7 +4384,8 @@ function renderActiveSession(){
           <div class="dstat"><b>🔥 ${faNum(getDisplayStreak())}</b><span>روز پیوسته</span></div>
         </div>
         <button class="start-btn" onclick="startFlashcardSession()">شروع دور بعدی مرور 🃏</button>
-        <button class="btn-more" style="margin-top:9px" onclick="state.session=null;renderReviewTab()">بازگشت به داشبورد مرور</button>
+        ${(s.history&&s.history.length)?`<button class="btn-more" style="margin-top:9px" onclick="undoLastReview()">↩ بازگردانی آخرین کارت (واگرد)</button>`:''}
+        <button class="btn-more" style="margin-top:9px" onclick="stopAudio();state.session=null;renderReviewTab()">بازگشت به داشبورد مرور</button>
       </div>
     `;
     return;
@@ -3672,9 +4438,73 @@ function renderActiveSession(){
         </div>
         ${renderCardDetails(cur)}
         ${renderExampleBox(cur)}
+        ${renderUserNoteHtml(cur)}
       </div>`:''}
     `;
     dockHtml=picked?`<button class="fc-reveal-btn" onclick="nextArticleCard()">کارت بعدی ←</button>`:'';
+  }else if(s.mode==='cloze'){
+    const cd=getOrBuildCloze(s);
+    const stC=s.clozeState;
+    let sentHtml='';
+    if(cd){
+      if(!stC){
+        const hl=s.clozeHintLvl||0;
+        const ans=cd.answer;
+        let maskTxt='_____';
+        if(hl===1) maskTxt=`${ans.charAt(0)}${' _'.repeat(Math.min(7, Math.max(2, ans.length-1)))}`;
+        else if(hl===2) maskTxt=`${ans.slice(0, Math.min(2, ans.length))}${' _'.repeat(Math.min(6, Math.max(1, ans.length-2)))}`;
+        else if(hl>=3) maskTxt=`${ans.slice(0, Math.min(Math.ceil(ans.length/2), ans.length))}${' _'.repeat(Math.max(1, ans.length-Math.ceil(ans.length/2)))}`;
+        sentHtml=`${esc(cd.before)}<span class="cloze-blank">${esc(maskTxt)}</span>${esc(cd.after)}`;
+      }else if(stC==='ok'){
+        sentHtml=`${esc(cd.before)}<span class="cloze-ans-ok">${esc(cd.answer)}</span>${esc(cd.after)}`;
+      }else if(stC==='bad'){
+        sentHtml=`${esc(cd.before)}<span class="cloze-ans-bad">${esc(s.clozeInput||'؟')}</span> <span class="cloze-ans-rev">${esc(cd.answer)}</span>${esc(cd.after)}`;
+      }else{
+        sentHtml=`${esc(cd.before)}<span class="cloze-ans-rev">${esc(cd.answer)}</span>${esc(cd.after)}`;
+      }
+    }else{
+      sentHtml=esc(cur.ex||'');
+    }
+    const kindHint=cur.k==='noun'?'اسم':(cur.k==='verb'?'فعل (صرف مناسب)':(cur.k==='adj'?'صفت':'واژه/عبارت'));
+    cardInner=`
+      <div class="fc-meta-row">
+        <span class="fc-badge">${packBadge} · جای‌خالی (${kindHint})</span>
+        <span class="fc-box-tag">${boxLbl}</span>
+      </div>
+      <div class="fc-front" style="cursor:default">
+        <div class="cloze-sent">${sentHtml}</div>
+        ${cur.exf?`<div class="cloze-fa">${escBidi(cur.exf)}</div>`:''}
+        ${s.clozeShowMn&&!stC?`<div style="margin-top:7px;font-size:.82rem;font-weight:800;color:var(--brand)">💡 راهنمای معنی: ${escBidi(cur.mn)}</div>`:''}
+        ${!stC?`
+          <form class="cloze-input-row" onsubmit="event.preventDefault();submitClozeAnswer(false)">
+            <input id="clozeIn" class="cloze-input" type="text" value="${esc(s.clozeInput||'')}" placeholder="واژهٔ جای‌خالی…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="if(state.session)state.session.clozeInput=this.value">
+            <button type="submit" class="cloze-chk-btn">بررسی ✓</button>
+          </form>
+          <div class="cloze-sub-row" style="flex-wrap:wrap">
+            ${['ä','ö','ü','ß'].map(ch=>`<button type="button" class="cloze-hint-btn" style="min-width:30px;direction:ltr" onclick="insertClozeChar('${ch}')">${ch}</button>`).join('')}
+            <button type="button" class="cloze-hint-btn" onclick="revealClozeHint()">💡 حرف</button>
+            <button type="button" class="cloze-hint-btn" onclick="toggleClozeMeaningHint()">${s.clozeShowMn?'🙈 معنی':'👁️ معنی'}</button>
+            <button type="button" class="cloze-hint-btn" onclick="submitClozeAnswer(true)">نمی‌دانم</button>
+          </div>
+        `:''}
+      </div>
+      ${stC?`<div class="fc-back">
+        <div class="fc-divider"></div>
+        <div style="text-align:center;font-size:.86rem;font-weight:800;color:${stC==='ok'?'var(--ok)':(stC==='bad'?'var(--bad)':'var(--brand)')};margin-bottom:8px">
+          ${stC==='ok'?`✅ آفرین! درست بود${s.clozeNote?' — '+esc(s.clozeNote):''}`:(stC==='bad'?`❌ پاسخ درست: ${esc(cd?cd.answer:cur.lm)}`:`👀 پاسخ: ${esc(cd?cd.answer:cur.lm)}`)}
+        </div>
+        <div class="fc-back-de">
+          ${renderArticlePill(cur.a)}
+          <b>${esc(cur.lm)}</b>
+          <button class="spk sm" data-say="${esc(cur.ex||cur.lm)}" onclick="speakDe(this.dataset.say,this)" title="پخش جمله">🔊</button>
+        </div>
+        <div class="fc-back-mn" style="margin-top:4px">${escBidi(cur.mn)}</div>
+        ${renderCardDetails(cur)}
+        ${renderExampleBox(cur)}
+        ${renderUserNoteHtml(cur)}
+      </div>`:''}
+    `;
+    dockHtml=stC?`<button class="fc-reveal-btn" onclick="nextArticleCard()">کارت بعدی ←</button>`:'';
   }else if(s.mode==='prep_case'){
     const picked=s.prepPicked;
     const ok=picked && picked===cur.gt;
@@ -3717,6 +4547,7 @@ function renderActiveSession(){
         </div>
         ${cur.gd?`<div class="b2-rule gr-${esc(cur.gt)}"><b>📘 ${escBidi(cur.gl)}</b><div>${renderLinesWithBidi(cur.gd)}</div></div>`:''}
         ${renderExampleBox(cur)}
+        ${renderUserNoteHtml(cur)}
       </div>`:''}
     `;
     dockHtml=picked?`<button class="fc-reveal-btn" onclick="nextArticleCard()">کارت بعدی ←</button>`:'';
@@ -3746,6 +4577,7 @@ function renderActiveSession(){
         ${renderCardDetails(cur)}
         ${renderExampleBox(cur)}
         ${renderConjBox(cur)}
+        ${renderUserNoteHtml(cur)}
       </div>`:''}
     `;
   }else if(s.mode==='standard'){
@@ -3771,6 +4603,7 @@ function renderActiveSession(){
         ${renderCardDetails(cur)}
         ${renderExampleBox(cur)}
         ${renderConjBox(cur)}
+        ${renderUserNoteHtml(cur)}
       </div>`:''}
     `;
   }else{
@@ -3793,11 +4626,12 @@ function renderActiveSession(){
         ${renderCardDetails(cur)}
         ${renderExampleBox(cur)}
         ${renderConjBox(cur)}
+        ${renderUserNoteHtml(cur)}
       </div>`:''}
     `;
   }
 
-  const isChoiceMode=(s.mode==='article' || s.mode==='prep_case');
+  const isChoiceMode=(s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze');
   if(!isChoiceMode){
     if(!s.flipped){
       dockHtml=`<button class="fc-reveal-btn" onclick="flipFlashcard()">نمایش پاسخ 👁️</button>`;
@@ -3814,10 +4648,14 @@ function renderActiveSession(){
   let cardExtraCls='';
   if(s.mode==='article' && s.artPicked) cardExtraCls=(s.artPicked===cur.a?'ans-right':'ans-wrong');
   if(s.mode==='prep_case' && s.prepPicked) cardExtraCls=(s.prepPicked===cur.gt?'ans-right':'ans-wrong');
+  if(s.mode==='cloze' && s.clozeState) cardExtraCls=(s.clozeState==='ok'?'ans-right':(s.clozeState==='bad'?'ans-wrong':''));
+  const canUndo=!!(s.history && s.history.length);
 
-  document.getElementById('appView').innerHTML=`
+  document.getElementById('appView').innerHTML=`<div class="fc-stage-wrap">
     <div class="fc-top">
-      <button class="fc-close" onclick="state.session=null;renderReviewTab()" title="خروج از جلسه">✕</button>
+      <button class="fc-close" onclick="stopAudio();state.session=null;renderReviewTab()" title="خروج از جلسه">✕</button>
+      <button class="fc-undo" ${canUndo?'':'disabled'} onclick="undoLastReview()" title="بازگردانی آخرین پاسخ (Ctrl+Z)">↩ واگرد</button>
+      ${renderSpeedPillHtml()}
       <div class="fc-prog-bar"><div class="fc-prog-fill" style="width:${pct}%"></div></div>
       <span class="fc-cnt">${faNum(s.idx+1)} / ${faNum(s.queue.length)}</span>
     </div>
@@ -3825,9 +4663,13 @@ function renderActiveSession(){
       <div id="fcCard" class="fc-card ${cardExtraCls}">${cardInner}</div>
     </div>
     <div class="fc-dock">${dockHtml}</div>
-  `;
+  </div>`;
 
   if(!isChoiceMode && s.flipped) attachSwipeHandlers();
+  if(s.mode==='cloze' && !s.clozeState){
+    const ci=document.getElementById('clozeIn');
+    if(ci) setTimeout(()=>{ try{ ci.focus({preventScroll:true}); }catch(e){} }, 40);
+  }
   scheduleSaveResume();
 }
 
@@ -3960,18 +4802,19 @@ function renderSearchTab(){
   });
 
   const q=state.searchQuery.trim();
-  const filtered=sortPrefixMatches(base, q, isAll);
+  const filteredMeta=sortPrefixMatchesWithMeta(base, q, isAll, searchDeep);
+  const filtered=filteredMeta.map(m=>m.x);
 
-  document.getElementById('searchCntLbl').textContent=`${faNum(filtered.length)} نتیجه${isAll?' در ۴ سطح':` در ${activeLevel}`}`;
+  document.getElementById('searchCntLbl').textContent=`${faNum(filtered.length)} نتیجه${isAll?' در ۴ سطح':` در ${activeLevel}`}${q&&searchDeep?' · گسترده':''}`;
   let listHtml='';
   if(!filtered.length){
-    listHtml=`<div class="empty-state">${q?`هیچ واژه‌ای که با «${esc(q)}» شروع شود پیدا نشد.`:'هیچ واژه‌ای با این فیلتر پیدا نشد.'}</div>`;
+    listHtml=`<div class="empty-state">${q?`هیچ واژه‌ای برای «${esc(q)}» پیدا نشد.${!searchDeep?'<br><small>می‌توانی «جست‌وجوی گسترده» را از تنظیمات روشن کنی.</small>':''}`:'هیچ واژه‌ای با این فیلتر پیدا نشد.'}</div>`;
   }else{
-    const shown=filtered.slice(0, state.limit);
+    const shown=filteredMeta.slice(0, state.limit);
     const hdr=q?`نزدیک‌ترین نتایج برای «${esc(q)}»`:(isAll?'فهرست فشردهٔ کل ۴ سطح':'فهرست فشردهٔ واژگان');
     listHtml=`<div class="sug-head"><span>${hdr}</span><span>لمس = صفحهٔ کلمه</span></div>
-      <div class="sug-box">
-        ${shown.map(x=>renderCompactSuggestionRow(x, q, isAll)).join('')}
+      <div class="sug-box desk-grid">
+        ${shown.map(m=>renderCompactSuggestionRow(m.x, q, isAll, m.badge, m.badgeCls)).join('')}
         ${filtered.length>state.limit?`<button class="sug-more-btn" onclick="state.limit+=60;renderSearchTab()">نمایش نتایج بیشتر (${faNum(filtered.length-state.limit)} باقی‌مانده)…</button>`:''}
       </div>`;
   }
@@ -4072,7 +4915,7 @@ function refreshPwaUI(){
 // Register Service Worker cleanly when served over HTTPS / localhost
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
   window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).catch(()=>{});
   });
 }
 
@@ -4183,6 +5026,9 @@ function collectResumeSnapshot(){
       flipped:!!s.flipped,
       artPicked:s.artPicked||null,
       prepPicked:s.prepPicked||null,
+      clozeState:s.clozeState||null,
+      clozeInput:s.clozeInput||'',
+      clozeNote:s.clozeNote||'',
       rightCnt:s.rightCnt||0,
       againCnt:s.againCnt||0,
       mode:s.mode||'standard',
@@ -4383,6 +5229,13 @@ async function applyResumeStateIfAny(){
         flipped:!!snap.session.flipped,
         artPicked:snap.session.artPicked||null,
         prepPicked:snap.session.prepPicked||null,
+        clozeState:snap.session.clozeState||null,
+        clozeInput:snap.session.clozeInput||'',
+        clozeHintLvl:0,
+        clozeShowMn:false,
+        clozeNote:snap.session.clozeNote||'',
+        clozeData:null,
+        history:[],
         rightCnt:snap.session.rightCnt||0,
         againCnt:snap.session.againCnt||0,
         done:false,
@@ -4423,7 +5276,8 @@ window.addEventListener('scroll', ()=>{
   _scrollResumeTimer=setTimeout(saveResumeStateNow, 260);
 }, {passive:true});
 
-// Async Boot: Instant Theme + Exact Last-Word Resume + Fast Active-Level Decompression
+// Async Boot: Instant Theme + Font Scale + Exact Last-Word Resume + Fast Active-Level Decompression
+applyFontScale();
 setTheme(prefs.theme);
 renderLevelBar();
 (async function bootApp(){
