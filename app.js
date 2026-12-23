@@ -1,3 +1,7 @@
+// v4.8.4: remaining decisions + valency cleanup (einzeln/Schlagobers keep old progress keys). v4.8.3: grammar-notes pass (data only). v4.8.2: headwords corrected without losing saved progress (card id -> old headword used in the progress key)
+const PKK_OLD_LM_BY_ID={'CORE-0917':'null تا zehn','A1-M-00952':'Kraftfahrzeug (KFZ)','A1-M-01738':'Umsteigen','A1-M-01740':'Umtauschen','A2-G-0216':'einzel-'};
+// cards whose article changed keep their full old progress key
+const PKK_OLD_KEY_BY_ID={'B2-L12-0026':'Schlagobers|noun|das / der'};
 
 const ALL_DATA={A1:[],A2:[],B1:[],B2:[]};
 
@@ -16,10 +20,10 @@ const GLOBAL_DAILY_LOG_KEY='de_hub_daily_log_v39';
 const LEVEL_CONFIG={
   A1:{
     code:'A1',
-    topTitle:'Babalulue · A1 (Starten Wir)',
-    topSubEss:'بستهٔ اصلی (Starten Wir A1 + Goethe A1)',
-    topSubAll:'مجموعهٔ کامل (Starten Wir A1 + Goethe + telc + ECL)',
-    secLessonsTitle:'📖 ۱۲ درس Starten Wir! A1',
+    topTitle:'Babalulue · A1 (Starten wir)',
+    topSubEss:'بستهٔ اصلی (Starten wir A1 + Goethe A1)',
+    topSubAll:'مجموعهٔ کامل (Starten wir A1 + Goethe + telc + ECL)',
+    secLessonsTitle:'📖 ۱۲ درس Starten wir! A1',
     secLessonsSub:'برای مطالعه یا مرور لمس کن',
     themeColorLight:'#0f5257',
     prefKey:'de_a1_phase2_prefs',
@@ -32,7 +36,7 @@ const LEVEL_CONFIG={
     extraSettingDesc:'اضافه کردن ۵۴۵ واژهٔ جانبی telc A1 و پل ECL به درس‌ها، مرور و جست‌وجو',
     dlEssLabel:'📥 دانلود بستهٔ اصلی A1 (~۲۷ MB)',
     dlAllLabel:'📦 دانلود کل A1 (~۴۰ MB)',
-    batchEssTitle:'بستهٔ اصلی A1 (Starten Wir + Goethe)',
+    batchEssTitle:'بستهٔ اصلی A1 (Starten wir + Goethe)',
     batchAllTitle:'کل مجموعهٔ A1 (شامل telc و ECL)',
     batchVerbsTitle:'فعل‌های آلمانی A1',
     defaultPrefs:{ includeExtra:false, showNotes:false, showB2Grammar:false },
@@ -44,7 +48,7 @@ const LEVEL_CONFIG={
       title:'۱۹۲ واژهٔ رسمی Goethe A1 (غایب در کتاب)',
       descPrefix:'۴۷ فعل کلیدی و ۸۹ اسم ضروری',
       detailTitle:'تکمیلی رسمی Goethe A1',
-      detailSub:'۱۹۲ واژهٔ ضروری غایب در Starten Wir',
+      detailSub:'۱۹۲ واژهٔ ضروری غایب در Starten wir',
       tagLabel:'Goethe A1',
       tagClass:'tag-goethe',
       deckLabel:'🇩🇪 ۱۹۲ واژهٔ رسمی Goethe A1',
@@ -91,10 +95,10 @@ const LEVEL_CONFIG={
   },
   A2:{
     code:'A2',
-    topTitle:'Babalulue · A2 (Starten Wir)',
-    topSubEss:'بستهٔ اصلی (Starten Wir A2 + Goethe A2)',
-    topSubAll:'مجموعهٔ کامل (Starten Wir A2 + Goethe + telc)',
-    secLessonsTitle:'📖 ۱۲ درس Starten Wir! A2',
+    topTitle:'Babalulue · A2 (Starten wir)',
+    topSubEss:'بستهٔ اصلی (Starten wir A2 + Goethe A2)',
+    topSubAll:'مجموعهٔ کامل (Starten wir A2 + Goethe + telc)',
+    secLessonsTitle:'📖 ۱۲ درس Starten wir! A2',
     secLessonsSub:'برای مطالعه یا مرور لمس کن',
     themeColorLight:'#1e40af',
     prefKey:'de_a2_v2_prefs',
@@ -107,7 +111,7 @@ const LEVEL_CONFIG={
     extraSettingDesc:'اضافه کردن ۷۰۲ واژهٔ تکمیلی Einfach gut! A2 به درس‌ها، مرور و جست‌وجو',
     dlEssLabel:'📥 دانلود بستهٔ اصلی A2 (~۲۷ MB)',
     dlAllLabel:'📦 دانلود کل A2 (~۴۲ MB)',
-    batchEssTitle:'بستهٔ اصلی A2 (Starten Wir + Goethe)',
+    batchEssTitle:'بستهٔ اصلی A2 (Starten wir + Goethe)',
     batchAllTitle:'کل مجموعهٔ A2 (شامل telc A2)',
     batchVerbsTitle:'فعل‌های آلمانی A2',
     defaultPrefs:{ includeExtra:false, showNotes:false, showB2Grammar:false },
@@ -155,10 +159,10 @@ const LEVEL_CONFIG={
   },
   B1:{
     code:'B1',
-    topTitle:'Babalulue · B1 (Starten Wir)',
-    topSubEss:'بستهٔ اصلی (Starten Wir B1 + Goethe B1)',
-    topSubAll:'مجموعهٔ کامل (Starten Wir B1 + Goethe + telc)',
-    secLessonsTitle:'📖 ۱۲ درس Starten Wir! B1',
+    topTitle:'Babalulue · B1 (Starten wir)',
+    topSubEss:'بستهٔ اصلی (Starten wir B1 + Goethe B1)',
+    topSubAll:'مجموعهٔ کامل (Starten wir B1 + Goethe + telc)',
+    secLessonsTitle:'📖 ۱۲ درس Starten wir! B1',
     secLessonsSub:'برای مطالعه یا مرور لمس کن',
     themeColorLight:'#6d28d9',
     prefKey:'de_b1_v2_prefs',
@@ -171,7 +175,7 @@ const LEVEL_CONFIG={
     extraSettingDesc:'اضافه کردن ۵۸۵ واژهٔ تکمیلی Einfach gut! B1 به درس‌ها، مرور و جست‌وجو',
     dlEssLabel:'📥 دانلود بستهٔ اصلی B1 (~۲۸ MB)',
     dlAllLabel:'📦 دانلود کل B1 (~۴۰ MB)',
-    batchEssTitle:'بستهٔ اصلی B1 (Starten Wir + Goethe)',
+    batchEssTitle:'بستهٔ اصلی B1 (Starten wir + Goethe)',
     batchAllTitle:'کل مجموعهٔ B1 (شامل telc B1)',
     batchVerbsTitle:'فعل‌های آلمانی B1',
     defaultPrefs:{ includeExtra:false, showNotes:false, showB2Grammar:false },
@@ -333,7 +337,8 @@ async function ensureLevelLoaded(lvl){
         if(v!==null && v!==undefined) obj[keys[j]]=v;
       }
       obj._lvl=lvl;
-      obj._pkk=`${obj.lm}|${obj.k}|${obj.a||''}`;
+      // renamed headwords keep their old progress key (progress, drill keys and notes stay attached)
+      obj._pkk=PKK_OLD_KEY_BY_ID[obj.id]||`${obj.lm==='öffentliche Dienst'?'Öffentlicher Dienst':(PKK_OLD_LM_BY_ID[obj.id]||obj.lm)}|${obj.k}|${obj.a||''}`;
       list[i]=obj;
       ID_INDEX.set(obj.id, {item:obj, lvl});
       if(obj.uq) GLOBAL_UNIQUE_LIST.push(obj);
@@ -742,7 +747,7 @@ function calcLevelSummary(lvl){
     const p=pr[x._pkk];
     if(p){
       if(p.box>=4) mastered++;
-      if(p.box<5 && (p.next||0)<=now) due++;
+      if((p.next||0)<=now) due++;
     }
   }
   const pct=total?Math.round((mastered/total)*100):0;
@@ -856,7 +861,7 @@ function isMastered(x){ const p=getEntry(x); return !!(p && p.box>=4); }
 function isLearned(x){ const p=getEntry(x); return !!(p && p.box>=2); }
 function isDue(x, now=Date.now()){
   const p=getEntry(x);
-  return !!(p && p.box>=1 && p.box<5 && (p.next||0)<=now);
+  return !!(p && p.box>=1 && (p.next||0)<=now);
 }
 
 function getEntryForLevel(x, lvl=activeLevel){
@@ -882,6 +887,8 @@ function updateItemProgressForLevel(x, grade, lvl=activeLevel){
   }else if(grade==='easy'){
     newBox=5;
     nextDue=now + BOX_DAYS[5]*DAY_MS;
+  }else if(cur.box>=2 && (cur.next||0)>now){
+    nextDue=cur.next; // not due yet: keep box and schedule
   }else{
     newBox=Math.min(5, Math.max(2, (cur.box||0)+1));
     nextDue=now + (BOX_DAYS[newBox]||7)*DAY_MS;
@@ -917,6 +924,8 @@ function updateItemProgress(x, grade){
   }else if(grade==='easy'){
     newBox=5;
     nextDue=now + BOX_DAYS[5]*DAY_MS;
+  }else if(cur.box>=2 && (cur.next||0)>now){
+    nextDue=cur.next; // not due yet: keep box and schedule
   }else{
     newBox=Math.min(5, Math.max(2, (cur.box||0)+1));
     nextDue=now + (BOX_DAYS[newBox]||7)*DAY_MS;
@@ -936,7 +945,7 @@ function calcPackStats(items){
     if(p){
       if(p.box>=4) mastered++;
       else if(p.box>=1) learning++;
-      if(p.box>=1 && p.box<5 && (p.next||0)<=now) due++;
+      if(p.box>=1 && (p.next||0)<=now) due++;
     }
   }
   const known=mastered + Math.round(learning*0.5);
@@ -1029,7 +1038,7 @@ async function idbPutClip(word, obj){
 function fmtBytesFa(bytes){
   if(!bytes || bytes<=0) return '۰ کیلوبایت';
   if(bytes < 1024*1024) return `${faNum(Math.max(1, Math.round(bytes/1024)))} کیلوبایت`;
-  return `${(bytes/(1024*1024)).toFixed(1).replace('.', '٫')} مگابایت`;
+  return `${Number((bytes/(1024*1024)).toFixed(1)).toLocaleString('fa-IR')} مگابایت`;
 }
 
 async function idbGetAudioStats(){
@@ -1172,7 +1181,7 @@ function renderDownloadPanel(){
     (dlState.errCnt?` · ⚠️ ${faNum(dlState.errCnt)} خطای موقت شبکه`:'');
 
   const pb=document.getElementById('dlPauseBtn');
-  pb.textContent=dlState.paused?'▶ ادامه دانلود':'⏸ توقف موقت';
+  pb.textContent=dlState.paused?'▶ ادامهٔ دانلود':'⏸ توقف موقت';
 }
 
 function togglePauseDownload(){
@@ -1989,6 +1998,16 @@ function importProgress(input){
     try{
       const obj=JSON.parse(reader.result);
       if(!obj || typeof obj!=='object') throw new Error('invalid');
+      const isObj=v=>!!v && typeof v==='object';
+      const unified=isObj(obj.levels) && LEVEL_ORDER.some(l=>isObj(obj.levels[l]));
+      if(!unified && !isObj(obj.progress)) throw new Error('invalid');
+      const d=new Date(obj.exportedAt||'');
+      const when=isNaN(d)?'نامشخص':d.toLocaleDateString('fa-IR', {year:'numeric', month:'long', day:'numeric'});
+      const scope=unified?'سطح‌های موجود در فایل':`سطح ${detectLegacyBackupLevel(obj)}`;
+      if(!confirm(`تاریخ این پشتیبان: ${when}\nپیشرفت فعلیِ ${scope} با محتوای فایل جایگزین می‌شود. ادامه می‌دهی؟`)){
+        input.value='';
+        return;
+      }
 
       if(obj.levels && typeof obj.levels==='object'){
         // Unified 4-level backup (v4)
@@ -2286,7 +2305,7 @@ function renderB2Badges(x){
     else if(x.nd==='adj') h+='<span class="tag tag-adjdecl">⚠️ صرف صفتی</span>';
   }
   if(x.k==='verb' && x.vnoge){
-    h+=`<span class="tag tag-noge">🔹 ${escBidi(x.vnoge)} (بدون <bdi dir="ltr">ge-</bdi>)</span>`;
+    h+=/ge-/.test(x.vnoge)?`<span class="tag tag-noge">🔹 ${escBidi(x.vnoge)}</span>`:`<span class="tag tag-noge">🔹 ${escBidi(x.vnoge)} (بدون <bdi dir="ltr">ge-</bdi>)</span>`;
   }
   if(x.k==='other' && x.gl && x.gt){
     h+=`<span class="tag tag-gr-${esc(x.gt)}">${escBidi(x.gl)}</span>`;
@@ -3095,7 +3114,7 @@ window.addEventListener('keydown', e=>{
       else if(s.flipped && e.key==='1'){ e.preventDefault(); rateFlashcard('again'); }
       else if(s.flipped && e.key==='2'){ e.preventDefault(); rateFlashcard('good'); }
       else if(s.flipped && e.key==='3'){ e.preventDefault(); rateFlashcard('easy'); }
-    }else if((s.mode==='article' && s.artPicked) || (s.mode==='prep_case' && s.prepPicked) || (s.mode==='cloze' && s.clozeState)){
+    }else if((s.mode==='article' && s.artPicked) || (s.mode==='prep_case' && s.prepPicked) || (s.mode==='cloze' && s.clozeState) || (TYPED_MODES.includes(s.mode) && s.typed)){
       if(e.key==='Enter' || e.key===' '){ e.preventDefault(); nextArticleCard(); }
     }
     return;
@@ -3602,7 +3621,7 @@ function renderVerbsTab(){
   ];
   if(prefs.showB2Grammar){
     vChips.push(
-      ['b2_noge','🔹 بدون <bdi dir="ltr">ge-</bdi> (جدانشدنی)',true],
+      ['b2_noge','🔹 بدون <bdi dir="ltr">ge-</bdi> (جدانشدنی / -ieren)',true],
       ['b2_passiv','✓ مجهول‌پذیر',true],
       ['b2_nopassiv','✕ بدون مجهول',true],
       ['b2_zu','📌 ساختار zu',true]
@@ -3843,18 +3862,12 @@ function buildClozeData(x){
     const m=findTokenMatchInSentence(sent, tok, false);
     if(m) return {before:sent.slice(0,m.start), answer:m.text, after:sent.slice(m.end)};
   }
-  const sentToks=[];
-  const reTok=/[A-Za-zÄÖÜäöüß-]{3,}/g;
-  let mt;
-  while((mt=reTok.exec(sent))!==null){
-    if(!CLOZE_STOPWORDS.has(mt[0].toLowerCase())) sentToks.push({start:mt.index, end:mt.index+mt[0].length, text:mt[0]});
-  }
-  if(sentToks.length){
-    sentToks.sort((a,b)=>b.text.length-a.text.length);
-    const pick=sentToks[0];
-    return {before:sent.slice(0,pick.start), answer:pick.text, after:sent.slice(pick.end)};
-  }
-  return null;
+  return null; // target word not found in the example: skip this card in cloze
+}
+
+function hasCloze(x){
+  if(x._cz===undefined) x._cz=!!buildClozeData(x);
+  return x._cz;
 }
 
 function getOrBuildCloze(s){
@@ -3924,6 +3937,8 @@ function undoLastReview(){
   s.clozeShowMn=false;
   s.clozeNote='';
   s.clozeData=null;
+  s.typed=null;
+  s.orderPick=[];
   updateDueBadge();
   renderLevelBar(activeLevel);
   renderActiveSession();
@@ -3980,7 +3995,7 @@ function submitClozeAnswer(forceReveal=false){
     return;
   }else if(userNorm.toLowerCase()===targetNorm.toLowerCase()){
     status='ok';
-    if(userNorm!==targetNorm) note='حروف بزرگ/کوچک را هم در ذهن بسپار';
+    if(userNorm!==targetNorm) note='حروف بزرگ/کوچک را هم به خاطر بسپار';
   }else if(normDe(userNorm)===normDe(targetNorm)){
     status='ok';
     note=`املای دقیق با Umlaut/ß: ${targetNorm}`;
@@ -4009,6 +4024,187 @@ function submitClozeAnswer(forceReveal=false){
   }
 }
 
+// ---- v4.2: typed drills (noun plural, verb forms) ----
+const TYPED_MODES=['plural','verbform','dictation','order'];
+const VF_LABEL={pf:'Perfekt (er/sie/es) · با haben یا sein', du:'زمان حال · du', er:'زمان حال · er/sie/es'};
+function deAnswerNorm(v){
+  return String(v||'').toLowerCase().replace(/[.!?,]/g,' ').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/\s+/g,' ').trim();
+}
+function pluralAnswers(x){
+  if(x.a==='pl' || /ohne Plural|فقط جمع|مفرد|در معنی انواع/.test(x.pl||'')) return [];
+  const raw=String(x.pl||'').replace(/\([^)]*\)/g,'').trim();
+  if(!/^(die\s+)?[A-Za-zÄÖÜäöüé]/.test(raw)) return [];
+  return raw.split(/[\/;؛]/).map(p=>p.trim().replace(/^die\s+/,'')).filter(p=>/^[A-Za-zÄÖÜäöüé][A-Za-zÄÖÜäöüéß-]*$/.test(p));
+}
+function formAnswers(raw){
+  const v=String(raw||'').trim();
+  if(!v || v==='—') return [];
+  const out=[v.replace(/\s*\([^)]*\)/g,'').trim()];
+  // "hat/ist gefahren" -> both auxiliaries
+  const m=out[0].match(/^(\S+)\/(\S+)(\s.*)$/);
+  if(m) return [m[1]+m[3], m[2]+m[3]];
+  const one=out[0].match(/^(\S+)\/(\S+)$/);
+  if(one) return [one[1], one[2]];
+  return out.filter(Boolean);
+}
+// ---- v4.3: dictation and sentence ordering ----
+const LOWER_FIRST=new Set(['Der','Die','Das','Den','Dem','Ein','Eine','Einen','Ich','Du','Er','Es','Wir','Am','Im','In','An','Auf','Bitte','Heute','Morgen','Mein','Meine','Dieser','Diese','Dieses','Wann','Wo','Was','Wie','Wer','Warum','Kannst','Können','Hast','Bist','Nach','Mit','Für','Um','Zum','Zur','Bei','Von']);
+function sentTokens(ex){
+  const t=String(ex||'').replace(/[.!?,;:„“”"«»()]/g,' ').split(/\s+/).filter(w=>w && w!=='–' && w!=='-');
+  if(t.length && LOWER_FIRST.has(t[0])) t[0]=t[0].toLowerCase();
+  return t;
+}
+function dictNorm(v){ return deAnswerNorm(String(v||'').replace(/[;:„“”"«»()–-]/g,' ')); }
+function isSingleSentence(ex){ return !/[.!?]\s+\S/.test(ex) && !/\d|\//.test(ex); }
+function shuffledOrder(cur, n){
+  let h=2166136261;
+  for(const c of String(cur.id)+cur.ex) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
+  const a=[...Array(n).keys()];
+  for(let i=n-1;i>0;i--){ h=(Math.imul(h,1664525)+1013904223)>>>0; const j=Math.floor(h/4294967296*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  if(a.every((v,i)=>v===i)) a.push(a.shift());
+  return a;
+}
+function pickOrderTile(i){
+  const s=state.session; if(!s || s.typed) return;
+  s.orderPick=s.orderPick||[];
+  const at=s.orderPick.indexOf(i);
+  if(at>=0) s.orderPick.splice(at,1); else s.orderPick.push(i);
+  renderActiveSession();
+}
+function acceptMyOrder(){
+  const s=state.session; if(!s || !s.history?.length) return;
+  const pick=(s.orderPick||[]).slice();
+  undoLastReview();
+  state.session.orderPick=pick;
+  submitTypedAnswer(false, true);
+}
+function renderListenOrderCard(s, cur, packBadge, boxLbl){
+  const st=s.typed, order=cur._form==='so';
+  const text=cur._form==='dw'?cur.lm:cur.ex;
+  const toks=order?sentTokens(cur.ex):[];
+  const pick=s.orderPick||[];
+  const tile=i=>`<button type="button" class="cloze-hint-btn" style="font-size:1rem;padding:8px 12px;direction:ltr" ${st?'disabled':''} onclick="pickOrderTile(${i})">${esc(toks[i])}</button>`;
+  const row='display:flex;flex-wrap:wrap;gap:7px;justify-content:center;direction:ltr;margin-top:12px';
+  let body;
+  if(order){
+    body=`<div class="cloze-fa">${escBidi(cur.exf||cur.mn)}</div>
+      <div style="${row};min-height:44px;border-bottom:2px dashed var(--line);padding-bottom:8px">${pick.map(tile).join('')}</div>
+      ${!st?`<div style="${row}">${shuffledOrder(cur,toks.length).filter(i=>!pick.includes(i)).map(tile).join('')}</div>
+        <div class="cloze-sub-row" style="flex-wrap:wrap">
+          <button type="button" class="cloze-chk-btn" style="padding:9px 16px" ${pick.length===toks.length?'':'disabled'} onclick="submitTypedAnswer(false)">بررسی ✓</button>
+          <button type="button" class="cloze-hint-btn" onclick="submitTypedAnswer(true)">نمی‌دانم</button>
+        </div>`:''}`;
+  }else{
+    body=`<div style="text-align:center;margin-top:10px"><button type="button" class="cloze-chk-btn" style="padding:14px 24px;font-size:1rem" data-say="${esc(text)}" onclick="speakDe(this.dataset.say,this)">🔊 دوباره بشنو</button></div>
+      ${!st?`<form class="cloze-input-row" onsubmit="event.preventDefault();submitTypedAnswer(false)">
+          <input id="clozeIn" class="cloze-input" type="text" placeholder="آنچه می‌شنوی…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <button type="submit" class="cloze-chk-btn">بررسی ✓</button>
+        </form>
+        <div class="cloze-sub-row" style="flex-wrap:wrap">
+          ${['ä','ö','ü','ß'].map(ch=>`<button type="button" class="cloze-hint-btn" style="min-width:30px;direction:ltr" onclick="insertClozeChar('${ch}')">${ch}</button>`).join('')}
+          <button type="button" class="cloze-hint-btn" onclick="submitTypedAnswer(true)">نمی‌دانم</button>
+        </div>`:''}`;
+  }
+  const answer=order?cur.ex:text;
+  return `
+    <div class="fc-meta-row"><span class="fc-badge">${packBadge} · ${order?'ترتیب جمله':(cur._form==='dw'?'دیکتهٔ کلمه':'دیکتهٔ جمله')}</span><span class="fc-box-tag">${boxLbl}</span></div>
+    <div class="fc-front" style="cursor:default">${body}</div>
+    ${st?`<div class="fc-back"><div class="fc-divider"></div>
+      <div style="text-align:center;font-weight:800;color:${st==='ok'?'var(--ok)':'var(--bad)'}">${st==='ok'?'✅ درست بود':(st==='bad'?'❌ با پاسخ برنامه فرق دارد':'👀 پاسخ:')}</div>
+      ${st==='bad'&&!order?`<div style="text-align:center;direction:ltr;color:var(--bad);margin-top:6px">${esc(s.typedInput)}</div>`:''}
+      <div style="text-align:center;direction:ltr;font-size:1.1rem;font-weight:800;margin:8px 0">${esc(answer)}
+        <button class="spk sm" data-say="${esc(answer)}" onclick="speakDe(this.dataset.say,this)">🔊</button></div>
+      <div class="cloze-fa">${escBidi(cur._form==='dw'?cur.mn:(cur.exf||cur.mn))}</div>
+      ${st==='bad'&&order&&s.history?.length?`<div style="text-align:center;margin-top:8px"><button type="button" class="cloze-hint-btn" onclick="acceptMyOrder()">ترتیب من هم درست است</button></div>`:''}
+    </div>`:''}
+  `;
+}
+
+function drillItems(x, mode){
+  const key='_d_'+mode;
+  if(x[key]) return x[key];
+  const res=[];
+  const make=(form, answers)=>{ if(answers.length) res.push(Object.assign({}, x, {_pkk:`${progKey(x)}#${form}`, _form:form, _ans:answers})); };
+  if(mode==='plural' && x.k==='noun') make('pl', pluralAnswers(x));
+  if(mode==='verbform' && x.k==='verb'){
+    make('pf', formAnswers(parse6(x.vpf)['er/sie/es']));
+    if(!String(x.vt||'').startsWith('ضعیف')){
+      make('du', formAnswers(parse6(x.vp)['du']));
+      make('er', formAnswers(parse6(x.vp)['er/sie/es']));
+    }
+  }
+  if(mode==='dictation' && x.lm){
+    if(/^[A-Za-zÄÖÜäöüéß ]+$/.test(x.lm)) make('dw', [x.lm]);
+    const n=sentTokens(x.ex).length;
+    if(n>=3 && n<=8 && isSingleSentence(x.ex)) make('ds', [x.ex]);
+  }
+  if(mode==='order' && x.ex){
+    const n=sentTokens(x.ex).length;
+    if(n>=4 && n<=10 && isSingleSentence(x.ex)) make('so', [x.ex]);
+  }
+  return (x[key]=res);
+}
+function submitTypedAnswer(forceReveal=false, accept=false){
+  const s=state.session;
+  if(!s || s.done || s.typed) return;
+  const cur=s.queue[s.idx];
+  const inp=document.getElementById('clozeIn');
+  const raw=forceReveal?'':(inp?inp.value.trim():'');
+  if(!forceReveal && !raw && cur._form!=='so'){
+    showToast('پاسخ را تایپ کن یا «نمی‌دانم» را بزن', '✏️ تمرین', 't-tts', 1400);
+    return;
+  }
+  const strip=v=>deAnswerNorm(v).replace(cur._form==='pl'?/^die /:/^(du|er|sie|es) /,'');
+  let ok;
+  if(cur._form==='so'){
+    const toks=sentTokens(cur.ex), pick=s.orderPick||[];
+    if(!forceReveal && pick.length!==toks.length) return;
+    ok=!forceReveal && (accept || pick.map(i=>toks[i]).join(' ')===toks.join(' '));
+  }else if(cur._form==='ds'){
+    ok=!forceReveal && dictNorm(raw)===dictNorm(cur.ex);
+  }else if(cur._form==='dw'){
+    ok=!forceReveal && deAnswerNorm(raw).replace(/^(der|die|das) /,'')===deAnswerNorm(cur.lm);
+  }else{
+    ok=!forceReveal && cur._ans.some(a=>deAnswerNorm(a)===strip(raw));
+  }
+  const insertAt=ok?-1:Math.min(s.queue.length, s.idx+4);
+  pushUndoSnapshot(s, cur, insertAt);
+  s.typedInput=raw;
+  s.typed=ok?'ok':(forceReveal?'rev':'bad');
+  updateItemProgress(cur, ok?'good':'again');
+  if(ok) s.rightCnt++;
+  else{ s.againCnt++; s.queue.splice(insertAt, 0, cur); }
+  renderActiveSession();
+}
+function renderTypedCard(s, cur, packBadge, boxLbl){
+  const isPl=cur._form==='pl';
+  const st=s.typed;
+  const shown=cur._ans.map(a=>isPl?'die '+a:a).join(' / ');
+  const say=isPl?'die '+cur._ans[0]:(cur._form==='pf'?'er ':(cur._form==='du'?'du ':'er '))+cur._ans[0];
+  return `
+    <div class="fc-meta-row"><span class="fc-badge">${packBadge} · ${isPl?'جمع اسم':'شکل فعل'}</span><span class="fc-box-tag">${boxLbl}</span></div>
+    <div class="fc-front" style="cursor:default">
+      <div class="fc-de-big">${isPl?renderArticlePill(cur.a):''}<span class="fc-de-word">${esc(cur.lm)}</span></div>
+      <div style="font-size:.95rem;font-weight:700;color:var(--muted);margin-top:6px">${escBidi(cur.mn)}</div>
+      <div style="font-size:.86rem;font-weight:800;color:var(--brand);margin-top:10px">${isPl?'جمع این اسم؟':VF_LABEL[cur._form]}</div>
+      ${!st?`<form class="cloze-input-row" onsubmit="event.preventDefault();submitTypedAnswer(false)">
+          <input id="clozeIn" class="cloze-input" type="text" placeholder="${isPl?'die …':(cur._form==='pf'?'hat / ist …':'…')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <button type="submit" class="cloze-chk-btn">بررسی ✓</button>
+        </form>
+        <div class="cloze-sub-row" style="flex-wrap:wrap">
+          ${['ä','ö','ü','ß'].map(ch=>`<button type="button" class="cloze-hint-btn" style="min-width:30px;direction:ltr" onclick="insertClozeChar('${ch}')">${ch}</button>`).join('')}
+          <button type="button" class="cloze-hint-btn" onclick="submitTypedAnswer(true)">نمی‌دانم</button>
+        </div>`:''}
+    </div>
+    ${st?`<div class="fc-back"><div class="fc-divider"></div>
+      <div style="text-align:center;font-weight:800;color:${st==='ok'?'var(--ok)':'var(--bad)'}">${st==='ok'?'✅ درست بود':(st==='bad'?'❌ نوشتی: <bdi>'+esc(s.typedInput)+'</bdi>':'👀 پاسخ درست:')}</div>
+      <div style="text-align:center;direction:ltr;font-size:1.2rem;font-weight:800;margin:8px 0">${esc(shown)}
+        <button class="spk sm" data-say="${esc(say)}" onclick="speakDe(this.dataset.say,this)">🔊</button></div>
+      ${renderExampleBox(cur)}
+    </div>`:''}
+  `;
+}
+
 function getDeckCandidates(deck, mode){
   let pool=[];
   if(deck==='smart' || deck==='due'){
@@ -4023,20 +4219,28 @@ function getDeckCandidates(deck, mode){
     pool=getPackItems(deck);
   }
   if(mode==='article'){
+    pool=pool.filter(x=>!['Westdeutschland','Ostern','Weihnachten','Silvester','Thanksgiving'].includes(x.lm));
     pool=pool.filter(x=>x.k==='noun' && (x.a==='der'||x.a==='die'||x.a==='das'));
   }else if(mode==='prep_case'){
     pool=pool.filter(isCleanPrepCaseItem);
   }else if(mode==='verb_b2'){
     pool=pool.filter(x=>x.k==='verb' && (x.vimp || x.vk2));
   }else if(mode==='cloze'){
-    pool=pool.filter(x=>Boolean(x.ex && String(x.ex).trim().length>=6));
+    pool=pool.filter(x=>Boolean(x.ex && String(x.ex).trim().length>=6 && hasCloze(x)));
+  }else if(TYPED_MODES.includes(mode)){
+    pool=pool.flatMap(x=>{
+      const items=drillItems(x, mode);
+      if(mode!=='dictation' || items.length<2) return items;
+      // one dictation card per word: the word first, its sentence once the word is learned
+      return [(progress[items[0]._pkk]?.box||0)>=2?items[1]:items[0]];
+    });
   }
   const now=Date.now();
   const due=[], unseen=[], later=[];
   for(const x of pool){
     const p=getEntry(x);
     if(!p) unseen.push(x);
-    else if(p.box<5 && (p.next||0)<=now) due.push(x);
+    else if((p.next||0)<=now) due.push(x);
     else later.push(x);
   }
   const shuf=arr=>{
@@ -4071,6 +4275,7 @@ function getDeckTitle(deck){
 
 function selectRevMode(mode){
   state.revMode=mode;
+  if(TYPED_MODES.includes(mode) && !getDeckCandidates(state.revDeck, mode).length) state.revDeck='smart';
   if(mode==='prep_case'){
     if(getDeckCandidates(state.revDeck, 'prep_case').length<3) state.revDeck='smart';
   }else if(mode==='verb_b2'){
@@ -4112,6 +4317,11 @@ function startFlashcardSession(){
 
 function autoSpeakFlashcardFront(){
   const s=state.session;
+  if(s && !s.done && s.mode==='dictation' && !s.typed){
+    const c=s.queue[s.idx];
+    if(c) setTimeout(()=>{ if(state.session===s && s.queue[s.idx]===c && !s.typed) speakDe(c._form==='dw'?c.lm:c.ex, null, true); }, 150);
+    return;
+  }
   if(!s || s.done || !prefs.fcAutoAudio) return;
   const cur=s.queue[s.idx];
   const idx=s.idx;
@@ -4128,7 +4338,7 @@ function autoSpeakFlashcardFront(){
 
 function flipFlashcard(){
   const s=state.session;
-  if(!s || s.done || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze' || s.flipped) return;
+  if(!s || s.done || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze' || TYPED_MODES.includes(s.mode) || s.flipped) return;
   s.flipped=true;
   renderActiveSession();
   const cur=s.queue[s.idx];
@@ -4238,6 +4448,8 @@ function nextArticleCard(){
   s.clozeShowMn=false;
   s.clozeNote='';
   s.clozeData=null;
+  s.typed=null;
+  s.orderPick=[];
   s.flipped=false;
   if(s.idx>=s.queue.length) s.done=true;
   renderActiveSession();
@@ -4327,6 +4539,18 @@ function renderReviewDashboard(){
         <button class="mode-btn ${state.revMode==='cloze'?'active':''}" onclick="selectRevMode('cloze')">
           <span class="mi">✏️</span><b>جای‌خالی (Cloze)</b><small>جمله و املا</small>
         </button>
+        <button class="mode-btn ${state.revMode==='plural'?'active':''}" onclick="selectRevMode('plural')">
+          <span class="mi">👥</span><b>جمع اسم</b><small>der Mantel ← ؟</small>
+        </button>
+        <button class="mode-btn ${state.revMode==='verbform'?'active':''}" onclick="selectRevMode('verbform')">
+          <span class="mi">🔀</span><b>شکل‌های فعل</b><small>Perfekt · du · er</small>
+        </button>
+        <button class="mode-btn ${state.revMode==='dictation'?'active':''}" onclick="selectRevMode('dictation')">
+          <span class="mi">🎧</span><b>دیکته</b><small>بشنو و بنویس</small>
+        </button>
+        <button class="mode-btn ${state.revMode==='order'?'active':''}" onclick="selectRevMode('order')">
+          <span class="mi">🧩</span><b>ترتیب جمله</b><small>کلمه‌ها را بچین</small>
+        </button>
       </div>
       ${b2ModesHtml}
 
@@ -4345,7 +4569,7 @@ function renderReviewDashboard(){
         <label class="switch"><input type="checkbox" ${prefs.fcAutoAudio?'checked':''} onchange="prefs.fcAutoAudio=this.checked;savePrefs()"><span class="slider"></span></label>
       </div>
       ${state.revMode==='standard'?`<div class="rev-opt-row" style="margin-top:8px;padding-top:8px">
-        <span>🙈 مخفی‌کردن آرتیکل اسم روی روی کارت</span>
+        <span>🙈 مخفی‌کردن آرتیکل اسم روی کارت</span>
         <label class="switch"><input type="checkbox" ${prefs.fcHideArticle?'checked':''} onchange="prefs.fcHideArticle=this.checked;savePrefs()"><span class="slider"></span></label>
       </div>`:''}
 
@@ -4364,6 +4588,10 @@ function renderActiveSession(){
     article:'تمرین آرتیکل اسم‌ها (der / die / das)',
     reverse:'یادآوری فعال (فارسی ← آلمانی)',
     cloze:'تمرین جای‌خالی و املای آلمانی در جمله (Cloze)',
+    plural:'تمرین جمع اسم‌ها',
+    dictation:'دیکته: بشنو و بنویس',
+    order:'مرتب کردن کلمه‌های جمله',
+    verbform:'تمرین Perfekt و صرف فعل‌ها',
     prep_case:'تمرین حالت حروف اضافه (مفعولی / باواسطه / دووجهی / ملکی)',
     verb_b2:'تمرین امری (Imp.) و التزامی دوم (Konj. II) افعال',
     standard:'فلش‌کارت لایتنر (آلمانی ← فارسی)'
@@ -4397,13 +4625,17 @@ function renderActiveSession(){
   const boxLbl=p?`جعبه ${faNum(p.box)}`:'واژهٔ جدید';
   const packBadge=`${activeLevel} · ${getPackLabelFa(cur.pk, cur.ls)}`;
 
-  const nextBox=Math.min(5, Math.max(2, (p?.box||0)+1));
-  const nextDays=BOX_DAYS[nextBox]||7;
+  const early=!!(p && p.box>=2 && (p.next||0)>Date.now());
+  const nextBox=early?p.box:Math.min(5, Math.max(2, (p?.box||0)+1));
+  const nextDays=early?Math.ceil((p.next-Date.now())/DAY_MS):(BOX_DAYS[nextBox]||7);
 
   let cardInner='';
   let dockHtml='';
 
-  if(s.mode==='article'){
+  if(TYPED_MODES.includes(s.mode)){
+    cardInner=(s.mode==='dictation'||s.mode==='order'?renderListenOrderCard:renderTypedCard)(s, cur, packBadge, boxLbl);
+    dockHtml=s.typed?`<button class="fc-reveal-btn" onclick="nextArticleCard()">کارت بعدی ←</button>`:'';
+  }else if(s.mode==='article'){
     const picked=s.artPicked;
     const ok=picked && picked===cur.a;
     cardInner=`
@@ -4631,7 +4863,7 @@ function renderActiveSession(){
     `;
   }
 
-  const isChoiceMode=(s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze');
+  const isChoiceMode=(TYPED_MODES.includes(s.mode) || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze');
   if(!isChoiceMode){
     if(!s.flipped){
       dockHtml=`<button class="fc-reveal-btn" onclick="flipFlashcard()">نمایش پاسخ 👁️</button>`;
@@ -4649,6 +4881,7 @@ function renderActiveSession(){
   if(s.mode==='article' && s.artPicked) cardExtraCls=(s.artPicked===cur.a?'ans-right':'ans-wrong');
   if(s.mode==='prep_case' && s.prepPicked) cardExtraCls=(s.prepPicked===cur.gt?'ans-right':'ans-wrong');
   if(s.mode==='cloze' && s.clozeState) cardExtraCls=(s.clozeState==='ok'?'ans-right':(s.clozeState==='bad'?'ans-wrong':''));
+  if(TYPED_MODES.includes(s.mode) && s.typed) cardExtraCls=(s.typed==='ok'?'ans-right':'ans-wrong');
   const canUndo=!!(s.history && s.history.length);
 
   document.getElementById('appView').innerHTML=`<div class="fc-stage-wrap">
@@ -4666,7 +4899,7 @@ function renderActiveSession(){
   </div>`;
 
   if(!isChoiceMode && s.flipped) attachSwipeHandlers();
-  if(s.mode==='cloze' && !s.clozeState){
+  if((s.mode==='cloze' && !s.clozeState) || (TYPED_MODES.includes(s.mode) && !s.typed)){
     const ci=document.getElementById('clozeIn');
     if(ci) setTimeout(()=>{ try{ ci.focus({preventScroll:true}); }catch(e){} }, 40);
   }
@@ -4774,7 +5007,7 @@ function renderSearchTab(){
     ['verb','فعل‌ها',false],
     ['adj','صفت‌ها',false],
     ['other','عبارت و قید',false],
-    ['pl','فقط‌جمع (Pl.)',false]
+    ['pl','فقط جمع (Pl.)',false]
   ];
   if(prefs.showB2Grammar){
     kChips.push(
@@ -4918,6 +5151,10 @@ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hos
     navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).catch(()=>{});
   });
 }
+// Ask the browser to keep saved progress even when the phone is low on storage
+if(navigator.storage && navigator.storage.persist){
+  try{ navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist().catch(()=>{}); }).catch(()=>{}); }catch(e){}
+}
 
 // Support Android launcher shortcuts (?tab=verbs / ?tab=review / ?tab=search)
 try{
@@ -5021,6 +5258,10 @@ function collectResumeSnapshot(){
     const s=state.session;
     snap.session={
       qIds:s.queue.map(x=>x.id),
+      qForms:s.queue.map(x=>x._form||''),
+      typed:s.typed||null,
+      orderPick:s.orderPick||[],
+      typedInput:s.typedInput||'',
       idx:s.idx,
       totalInit:s.totalInit||s.queue.length,
       flipped:!!s.flipped,
@@ -5219,7 +5460,10 @@ async function applyResumeStateIfAny(){
 
   // 4. Active Review / Leitner Flashcard Session
   if(state.tab==='review' && snap.session && Array.isArray(snap.session.qIds)){
-    const queue=snap.session.qIds.map(id=>ID_INDEX.get(id)?.item).filter(Boolean);
+    const queue=snap.session.qIds.map((id,i)=>{
+      const w=ID_INDEX.get(id)?.item, f=snap.session.qForms?.[i];
+      return (w && f)?drillItems(w, snap.session.mode).find(d=>d._form===f):w;
+    }).filter(Boolean);
     const idx=Number(snap.session.idx||0);
     if(queue.length && idx>=0 && idx<queue.length){
       state.session={
@@ -5230,6 +5474,9 @@ async function applyResumeStateIfAny(){
         artPicked:snap.session.artPicked||null,
         prepPicked:snap.session.prepPicked||null,
         clozeState:snap.session.clozeState||null,
+        typed:snap.session.typed||null,
+        orderPick:snap.session.orderPick||[],
+        typedInput:snap.session.typedInput||'',
         clozeInput:snap.session.clozeInput||'',
         clozeHintLvl:0,
         clozeShowMn:false,
@@ -5304,6 +5551,9 @@ renderLevelBar();
   }catch(err){
     dismissBabaSplash();
     const v=document.getElementById('appView');
-    if(v) v.innerHTML='<div class="empty-state"><b>مرورگر شما قدیمی است</b><br>برای باز کردن دیتابیس فشرده لطفاً از نسخهٔ جدید Chrome یا Edge استفاده کنید.</div>';
+    const oldBrowser=/DecompressionStream/.test(String(err&&err.message||''));
+    if(v) v.innerHTML=oldBrowser
+      ?'<div class="empty-state"><b>مرورگر شما قدیمی است</b><br>برای باز کردن دیتابیس فشرده لطفاً از نسخهٔ جدید Chrome یا Edge استفاده کنید.</div>'
+      :'<div class="empty-state"><b>فایل‌های واژگان بارگیری نشدند</b><br>اینترنت را بررسی کن و صفحه را دوباره باز کن. اگر تازه برنامه را آپدیت کرده‌ای، مطمئن شو هر چهار فایل data-a1.bin، data-a2.bin، data-b1.bin و data-b2.bin در GitHub آپلود شده‌اند.<br><button class="s-btn" style="margin-top:12px" onclick="location.reload()">🔄 تلاش دوباره</button></div>';
   }
 })();

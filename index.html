@@ -85,6 +85,7 @@ button,input,select{font-family:inherit}
 .app-brand{min-width:0}
 .app-title{font-size:1rem;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 .app-sub{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:460px){.topbar-in{padding:0 8px;gap:6px}.top-actions{gap:4px}.topbar .icon-btn{width:32px;height:32px}.app-title{font-size:.84rem;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.app-sub{display:none}}
 .top-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .icon-btn{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:.98rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
 .icon-btn:active{transform:scale(.94)}
@@ -239,6 +240,7 @@ button,input,select{font-family:inherit}
 .ex-box{margin-top:9px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
 .ex-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;direction:ltr}
 .ex-de{flex:1;direction:ltr;text-align:left;font-size:.88rem;font-weight:600;color:var(--ink);line-height:1.7}
+.ex-de,.ex-fa,.cloze-sent,.cloze-fa{white-space:pre-line}
 .tok{cursor:pointer;padding:1px 2px;border-radius:5px;transition:background .1s,color .1s}
 .tok:hover{background:var(--brand-soft);color:var(--brand)}
 .tok.speaking{background:var(--brand);color:#fff}
@@ -1240,11 +1242,11 @@ html{ font-size:calc(16px * var(--font-scale, 1)); }
     <div class="srow">
       <div class="srow-txt"><b>سرعت پخش تلفظ</b><small>برای شنیدن دقیق‌تر واژگان و جملات آلمانی</small></div>
       <select id="setAudioRate" class="s-select" onchange="setAudioRate(this.value)">
-        <option value="0.75">۰.۷۵× (آهسته)</option>
-        <option value="0.85">۰.۸۵× (کمی آهسته)</option>
+        <option value="0.75">۰٫۷۵× (آهسته)</option>
+        <option value="0.85">۰٫۸۵× (کمی آهسته)</option>
         <option value="1">۱× (عادی)</option>
-        <option value="1.15">۱.۱۵× (کمی تند)</option>
-        <option value="1.25">۱.۲۵× (تند)</option>
+        <option value="1.15">۱٫۱۵× (کمی تند)</option>
+        <option value="1.25">۱٫۲۵× (تند)</option>
       </select>
     </div>
     <div class="srow">
@@ -1260,7 +1262,7 @@ html{ font-size:calc(16px * var(--font-scale, 1)); }
       <label class="switch"><input type="checkbox" id="setNotes" onchange="toggleSetting('showNotes',this.checked)"><span class="slider"></span></label>
     </div>
     <div class="srow">
-      <div class="srow-txt"><b>لایهٔ جامع دستوری B2/C1</b><small>ملکی (<bdi dir="ltr">Gen.</bdi>)، امری، التزامی ۱ و ۲، ماضی بعید، مجهول، <bdi dir="ltr">FVG</bdi>، اسم ضعیف و حروف اضافه (پیش‌فرض روشن)</small></div>
+      <div class="srow-txt"><b>لایهٔ جامع دستوری B2/C1</b><small>ملکی (<bdi dir="ltr">Gen.</bdi>)، امری، التزامی ۱ و ۲، ماضی بعید، مجهول، <bdi dir="ltr">FVG</bdi>، اسم ضعیف و حروف اضافه (در B2 پیش‌فرض روشن)</small></div>
       <label class="switch"><input type="checkbox" id="setB2Grammar" onchange="toggleSetting('showB2Grammar',this.checked)"><span class="slider"></span></label>
     </div>
     <div class="srow">
@@ -1284,7 +1286,7 @@ html{ font-size:calc(16px * var(--font-scale, 1)); }
       </div>
     </div>
     <div class="srow" style="display:block">
-      <div class="srow-txt"><b>📲 نصب به صورت اپلیکیشن اندروید (<bdi dir="ltr">PWA</bdi>)</b><small id="pwaStatusLbl">اجرای تمام‌صفحه بدون نوار آدرس مرورگر و با آیکون اختصاصی</small></div>
+      <div class="srow-txt"><b>📲 نصب به‌صورت اپلیکیشن اندروید (<bdi dir="ltr">PWA</bdi>)</b><small id="pwaStatusLbl">اجرای تمام‌صفحه بدون نوار آدرس مرورگر و با آیکون اختصاصی</small></div>
       <div id="pwaInstallArea"></div>
     </div>
     <div class="srow" style="display:block">
@@ -1321,7 +1323,7 @@ html{ font-size:calc(16px * var(--font-scale, 1)); }
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>window.babaDismissed=false;function dismissBabaSplash(){if(window.babaDismissed)return;window.babaDismissed=true;const e=document.getElementById('babaSplash');if(e){e.classList.add('vmp-out');setTimeout(()=>{try{e.remove();}catch(t){}},340);}if(typeof window.__onBabaSplashDone==='function'){const fn=window.__onBabaSplashDone;window.__onBabaSplashDone=null;setTimeout(()=>{try{fn();}catch(t){}},120);}}setTimeout(dismissBabaSplash,1850);</script>
-<script defer src="./app.js?v=3.9"></script>
+<script defer src="./app.js?v=4.8.4"></script>
 </body>
-<!-- babalulue-a1-b2-v3.9-verified -->
+<!-- babalulue-a1-b2-v4.8.4 -->
 </html>
