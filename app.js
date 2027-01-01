@@ -1,7 +1,8 @@
+// 5.0.0-rc3 • language review and exercise validation
 // v4.8.4: remaining decisions + valency cleanup (einzeln/Schlagobers keep old progress keys). v4.8.3: grammar-notes pass (data only). v4.8.2: headwords corrected without losing saved progress (card id -> old headword used in the progress key)
 const PKK_OLD_LM_BY_ID={'CORE-0917':'null تا zehn','A1-M-00952':'Kraftfahrzeug (KFZ)','A1-M-01738':'Umsteigen','A1-M-01740':'Umtauschen','A2-G-0216':'einzel-'};
 // cards whose article changed keep their full old progress key
-const PKK_OLD_KEY_BY_ID={'B2-L12-0026':'Schlagobers|noun|das / der'};
+const PKK_OLD_KEY_BY_ID={"CORE-0001": "(E-Mails) checken|verb|", "CORE-0041": "Ausflug machen|verb|", "CORE-0043": "Auszeit nehmen|verb|", "CORE-0580": "Und die …, bitte|other|", "CORE-0606": "Wanderung machen|verb|", "CORE-0856": "kommen aus|verb|", "CORE-1045": "wohnen in|verb|", "A1-M-00964": "(Kredit)-Karte|noun|die", "A1-M-01885": "weh tun|verb|", "A2-L6-0418": "einen / den Termin verschieben|verb|", "A2-L11-0857": "gehen um|verb|", "B2-L8-0069": "laut (+ Dat.)|other|","CORE-1073": "… ist Klasse|other|", "A1-M-00564": "frisch|other|", "A1-M-00567": "froh|other|", "A2-G-0279": "froh|other|", "A2-T-0650": "verabschieden|verb|", "B2-L9-0071": "non-verbal|adj|", "B2-GRAM-0115": "es kommt an auf|verb|",'B2-L12-0026':'Schlagobers|noun|das / der'};
 
 const ALL_DATA={A1:[],A2:[],B1:[],B2:[]};
 
@@ -9,7 +10,16 @@ const ALL_DATA={A1:[],A2:[],B1:[],B2:[]};
 
 const LEVEL_ORDER=['A1','A2','B1','B2'];
 const ACTIVE_LVL_KEY='de_hub_active_level_v3';
-const GLOBAL_THEME_KEY='de_hub_theme_v3';
+const GLOBAL_THEME_KEY='de_hub_theme_v4';
+function normalizeTheme(t){
+  return (t==='light'||t==='system')?t:'dark';
+}
+function readTheme(){
+  const current=localStorage.getItem(GLOBAL_THEME_KEY);
+  // rc2 persisted 'system' on every first launch. Keep explicit light and migrate that default once.
+  if(current===null) return localStorage.getItem('de_hub_theme_v3')==='light'?'light':'dark';
+  return normalizeTheme(current);
+}
 const GLOBAL_FONT_SCALE_KEY='de_hub_font_scale_v39';
 const GLOBAL_GOAL_KEY='de_hub_daily_goal_v39';
 const GLOBAL_AUDIO_RATE_KEY='de_hub_audio_rate_v39';
@@ -435,7 +445,7 @@ function loadLevelContext(lvl){
   PROG_KEY=cfg.progKey;
   STAT_KEY=cfg.statKey;
 
-  const savedTheme=localStorage.getItem(GLOBAL_THEME_KEY)||'system';
+  const savedTheme=readTheme();
   const storedPrefs=safeJsonParse(PREF_KEY, {});
   prefs=Object.assign({
     theme:savedTheme,
@@ -1622,7 +1632,7 @@ function resolveTheme(t){
   return (_sysDarkMQ && _sysDarkMQ.matches)?'dark':'light';
 }
 function applyEffectiveTheme(t){
-  const mode=(t==='dark'||t==='light'||t==='system')?t:'system';
+  const mode=normalizeTheme(t);
   const eff=resolveTheme(mode);
   document.documentElement.setAttribute('data-theme', eff);
   document.documentElement.setAttribute('data-theme-mode', mode);
@@ -1637,7 +1647,7 @@ function applyEffectiveTheme(t){
   return eff;
 }
 function setTheme(t){
-  const mode=(t==='dark'||t==='light'||t==='system')?t:'system';
+  const mode=normalizeTheme(t);
   prefs.theme=mode;
   try{ localStorage.setItem(GLOBAL_THEME_KEY, mode); }catch(e){}
   applyEffectiveTheme(mode);
@@ -1645,14 +1655,14 @@ function setTheme(t){
 }
 function toggleTheme(){
   const order=['dark','light','system'];
-  const cur=order.includes(prefs.theme)?prefs.theme:'system';
+  const cur=normalizeTheme(prefs.theme);
   const next=order[(order.indexOf(cur)+1)%order.length];
   setTheme(next);
   const lbl={dark:'پوستهٔ تیره', light:'پوستهٔ روشن', system:'پوستهٔ هماهنگ با سیستم'}[next];
   showToast(lbl, '🎨 ظاهر', 't-tts', 1200);
 }
 if(_sysDarkMQ){
-  const _onSysTheme=()=>{ if((prefs.theme||'system')==='system') applyEffectiveTheme('system'); };
+  const _onSysTheme=()=>{ if(prefs.theme==='system') applyEffectiveTheme('system'); };
   if(typeof _sysDarkMQ.addEventListener==='function') _sysDarkMQ.addEventListener('change', _onSysTheme);
   else if(typeof _sysDarkMQ.addListener==='function') _sysDarkMQ.addListener(_onSysTheme);
 }
@@ -1692,7 +1702,7 @@ function toggleB2Mode(){
 
 function openSettings(){
   const cfg=getLevelCfg();
-  const tm=document.getElementById('setThemeMode'); if(tm) tm.value=(prefs.theme==='dark'||prefs.theme==='light'||prefs.theme==='system')?prefs.theme:'system';
+  const tm=document.getElementById('setThemeMode'); if(tm) tm.value=normalizeTheme(prefs.theme);
   const fs=document.getElementById('setFontScale'); if(fs) fs.value=String(fontScale);
   const dg=document.getElementById('setDailyGoal'); if(dg) dg.value=String(dailyGoal);
   const ar=document.getElementById('setAudioRate'); if(ar) ar.value=String(audioRate);
@@ -1948,12 +1958,12 @@ function exportProgress(){
     const st=(lvl===activeLevel)?stats:safeJsonParse(cfg.statKey, {todayDate:'', todayCount:0, streak:0, lastActiveDate:''});
     const pf=(lvl===activeLevel)?prefs:safeJsonParse(cfg.prefKey, {});
     totalRecords+=Object.keys(pr).length;
-    levelsPayload[lvl]={ progress:pr, stats:st, prefs:pf };
+    levelsPayload[lvl]={ progress:pr, stats:st, prefs:pf, mistakes:readBank(lvl) };
   });
   const payload={
     app:'Deutsch_A1_B2_Hub',
     type:'unified_4level_backup',
-    version:5,
+    version:6,
     exportedAt:new Date().toISOString(),
     activeLevel,
     theme:prefs.theme,
@@ -2009,6 +2019,7 @@ function importProgress(input){
         return;
       }
 
+      state.session=null;
       if(obj.levels && typeof obj.levels==='object'){
         // Unified 4-level backup (v4)
         let restoredLevels=0, totalRecs=0;
@@ -2027,6 +2038,7 @@ function importProgress(input){
             const curPf=safeJsonParse(cfg.prefKey, {});
             try{ localStorage.setItem(cfg.prefKey, JSON.stringify(Object.assign(curPf, pack.prefs))); }catch(e){}
           }
+          if(pack.progress) writeBank(pack.mistakes||{},lvl);
           restoredLevels++;
         });
         if(!restoredLevels) throw new Error('empty');
@@ -2063,6 +2075,7 @@ function importProgress(input){
         const targetLvl=detectLegacyBackupLevel(obj);
         const cfg=LEVEL_CONFIG[targetLvl];
         const recCnt=Object.keys(obj.progress).length;
+        writeBank({},targetLvl);
         try{ localStorage.setItem(cfg.progKey, JSON.stringify(obj.progress)); }catch(e){}
         if(obj.stats && typeof obj.stats==='object'){
           const curSt=safeJsonParse(cfg.statKey, {todayDate:'', todayCount:0, streak:0, lastActiveDate:''});
@@ -2071,7 +2084,7 @@ function importProgress(input){
         if(obj.prefs && typeof obj.prefs==='object'){
           const curPf=safeJsonParse(cfg.prefKey, {});
           const mergedPf=Object.assign(curPf, obj.prefs);
-          mergedPf.theme=localStorage.getItem(GLOBAL_THEME_KEY)||'system';
+          mergedPf.theme=readTheme();
           try{ localStorage.setItem(cfg.prefKey, JSON.stringify(mergedPf)); }catch(e){}
         }
         loadLevelContext(activeLevel);
@@ -2095,6 +2108,7 @@ function importProgress(input){
 
 function resetProgress(){
   if(!confirm(`آیا مطمئنی که می‌خواهی کل پیشرفت و جعبه‌های مرور سطح ${activeLevel} را پاک کنی؟ (سایر سطوح دست‌نخورده می‌مانند)`)) return;
+  writeBank({});
   progress={};
   stats={todayDate:'', todayCount:0, streak:0, lastActiveDate:''};
   saveProgress(); saveStats();
@@ -2162,6 +2176,7 @@ function openPack(pk, fromPop=false){
   stopAudio();
   state.tab='lessons';
   state.activePack=pk;
+  if(/^L[0-9]+$/.test(pk)){prefs.studyLesson=pk; savePrefs()}
   state.packFilter='all';
   state.onlyUnmastered=false;
   state.scDone=false;
@@ -2230,6 +2245,7 @@ function startDeckReview(pk){
   state.scDone=false;
   clearHashSafely();
   state.revDeck=pk;
+  if(!getDeckCandidates(pk,state.revMode).length)state.revMode='standard';
   state.tab='review';
   document.querySelectorAll('.btab').forEach(b=>b.classList.toggle('active', b.dataset.tab==='review'));
   startFlashcardSession();
@@ -2260,14 +2276,15 @@ function renderClickableSentence(sentence){
 function renderConjGridHtml(x, tense){
   const raw=(tense==='pr'?x.vp:(tense==='pt'?x.vpt:(tense==='pf'?x.vpf:(tense==='plq'?x.vplq:x.vk2t))));
   const map=parse6(raw);
-  const ordered=['ich','wir','du','ihr','er/sie/es','sie/Sie'];
+  const ordered=map.es?['es']:['ich','wir','du','ihr','er/sie/es','sie/Sie'];
   return ordered.map(p=>{
     const v=map[p]||'—';
     if(!v || v==='—'){
       return `<div class="ccell empty"><span class="cp">${p}</span><span class="cv">—</span></div>`;
     }
     const pron=p.split('/')[0];
-    const phrase=/^es\s/i.test(v)?v:`${pron} ${v}`;
+    const speakForm=formAnswers(v)[0]||v;
+    const phrase=/^es\s/i.test(speakForm)?speakForm:`${pron} ${speakForm}`;
     return `<div class="ccell" data-say="${esc(phrase)}" onclick="event.stopPropagation();speakDe(this.dataset.say,this)"><span class="cp">${p}</span><span class="cv">${esc(v)}</span></div>`;
   }).join('');
 }
@@ -2372,7 +2389,9 @@ function renderCardDetails(x, opts={}){
     }
     if(showB2){
       const rows=[];
-      if(x.vimp){
+      if(x.vimp && x.vimp.startsWith('بدون')){
+        rows.push('<div class="b2v-row"><span class="b2v-lbl">امری</span><span>'+esc(x.vimp)+'</span></div>');
+      }else if(x.vimp){
         const sayImp=x.vimp.split('·')[0].replace(/^du:\s*/,'').replace(/\([^)]*\)/g,'').trim();
         rows.push(`<div class="b2v-row"><span class="b2v-lbl">امری (<bdi dir="ltr">Imp.</bdi>)</span><span class="b2v-val de" data-say="${esc(sayImp)}" onclick="event.stopPropagation();speakDe(this.dataset.say,this)">${esc(x.vimp)}</span></div>`);
       }
@@ -2451,7 +2470,7 @@ function renderConjBox(x, openDefault=false){
         <button class="ctab" onclick="event.stopPropagation();switchConjTab(this,'${esc(x.id)}','pt')">Präteritum</button>
         <button class="ctab" onclick="event.stopPropagation();switchConjTab(this,'${esc(x.id)}','pf')">Perfekt</button>
       </div>`;
-  const titleTxt=showB2?'⚡ صرف ۶شخصی ۵زمانه تا B2 (کلیک = تلفظ)':'⚡ صرف ۶شخصی (کلیک روی هر شخص = تلفظ)';
+  const titleTxt=parse6(x.vp).es?'⚡ صرف غیرشخصی با es':showB2?'⚡ ۵ جدول صرف تا B2 (کلیک = تلفظ)':'⚡ صرف ۶شخصی (کلیک روی هر شخص = تلفظ)';
   return `<div class="conj-box ${openDefault?'open':''}">
     <button class="conj-toggle" onclick="event.stopPropagation();toggleConjBox(this)">
       <span>${titleTxt}</span>
@@ -2548,7 +2567,7 @@ function renderWordCard(x, opts={}){
     ${tagsHtml?`<div class="wc-tags">${tagsHtml}</div>`:''}
     ${renderCardDetails(x)}
     <div class="meaning ${masked?'masked':''}" onclick="if(this.classList.contains('masked'))this.classList.toggle('revealed')">${escBidi(x.mn)}</div>
-    ${renderExampleBox(x, masked)}
+    ${renderExampleBox(x, masked)}${masked?'':renderUsage(x)}
     ${renderConjBox(x)}
     ${noteHtml}
     ${renderUserNoteHtml(x)}
@@ -2593,7 +2612,7 @@ function renderLessonsHome(){
       <div class="hero-top">
         <div>
           <h2>مسیر درس ۱ تا ۱۲ · سطح ${activeLevel}</h2>
-          <p>پیشرفت هر سطح به‌صورت مجزا و خودکار ذخیره می‌شود.</p>
+
         </div>
         <span class="hero-pill">🔥 ${faNum(streak)} روز</span>
       </div>
@@ -2601,11 +2620,8 @@ function renderLessonsHome(){
         <div class="hero-prog-lbl"><span>تسلط کل بر بستهٔ فعال ${activeLevel}</span><span>${faNum(st.mastered)} از ${faNum(st.total)} (${faNum(st.pct)}٪)</span></div>
         <div class="hero-bar"><div class="hero-bar-fill" style="width:${st.pct}%"></div></div>
       </div>
-      <div class="hero-stats">
-        <button class="hstat" onclick="switchTab('review')"><b>${faNum(st.due)}</b><span>سررسید مرور</span></button>
-        <button class="hstat" onclick="switchTab('review')"><b>${faNum(getTodayCount())}</b><span>مرور امروز</span></button>
-        <button class="hstat" onclick="switchTab('verbs')"><b>${faNum(scoped.filter(x=>x.k==='verb').length)}</b><span>فعل ۶شخصی</span></button>
-      </div>
+      ${dailyButton()}
+      <button class="lp-info" onclick="switchTab('review')">${faNum(st.due)} کارت سررسیدشده · تنظیم مرور ‹</button>
       ${renderHeroGoalHtml()}
     </section>
 
@@ -2756,14 +2772,14 @@ function prefetchNextCardsAudio(list, idx){
 function scheduleCardAutoSpeak(delay=110){
   clearTimeout(scAutoTimer);
   scAutoTimer=setTimeout(()=>{
-    if(prefs.cardAutoAudio===false || state.scDone) return;
+    if(prefs.cardAutoAudio===false || state.scDone || document.querySelector('.lp-topic[open]')) return;
     if(scContext==='pack' && (state.tab!=='lessons' || !state.activePack || prefs.studyLayout!=='cards')) return;
     if(scContext==='verbs' && (state.tab!=='verbs' || prefs.verbLayout!=='cards')) return;
     const idx=getActiveDeckIdx();
     const item=scCurrentList[idx];
     if(!item) return;
     const lemmaEl=document.getElementById('scLemmaBtn');
-    speakDe(item.lm, lemmaEl);
+    speakDe(item.lm, lemmaEl, true);
     prefetchNextCardsAudio(scCurrentList, idx);
   }, delay);
 }
@@ -2910,7 +2926,7 @@ function renderSingleFocusCard(x, opts={}){
       <div class="sc-meaning-wrap">
         <div class="sc-meaning ${masked?'masked':''}" onclick="if(this.classList.contains('masked'))this.classList.toggle('revealed')">${escBidi(x.mn)}</div>
       </div>
-      ${renderExampleBox(x, masked)}
+      ${renderExampleBox(x, masked)}${masked?'':renderUsage(x)}
       ${renderConjBox(x, !!opts.openConj)}
       ${noteHtml}
       ${renderUserNoteHtml(x)}
@@ -3104,7 +3120,7 @@ function attachSingleCardSwipe(){
 // Keyboard shortcuts on desktop when viewing single cards
 window.addEventListener('keydown', e=>{
   if(document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
-  if(state.activeWordId) return;
+  if(state.activeWordId||document.activeElement?.closest('.lp-topic,.lp-usage,.lp-quiz button,.lp-audio')||document.querySelector('.lp-topic[open]'))return;
   if(state.tab==='review' && state.session){
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undoLastReview(); return; }
     const s=state.session;
@@ -3114,7 +3130,7 @@ window.addEventListener('keydown', e=>{
       else if(s.flipped && e.key==='1'){ e.preventDefault(); rateFlashcard('again'); }
       else if(s.flipped && e.key==='2'){ e.preventDefault(); rateFlashcard('good'); }
       else if(s.flipped && e.key==='3'){ e.preventDefault(); rateFlashcard('easy'); }
-    }else if((s.mode==='article' && s.artPicked) || (s.mode==='prep_case' && s.prepPicked) || (s.mode==='cloze' && s.clozeState) || (TYPED_MODES.includes(s.mode) && s.typed)){
+    }else if((s.mode==='article' && s.artPicked) || (s.mode==='prep_case' && s.prepPicked) || (s.mode==='cloze' && s.clozeState) || ((s.mode==='grammar'||TYPED_MODES.includes(s.mode)) && s.typed)){
       if(e.key==='Enter' || e.key===' '){ e.preventDefault(); nextArticleCard(); }
     }
     return;
@@ -3175,21 +3191,24 @@ function renderPackDetail(){
           <button class="vseg-btn active" onclick="setStudyLayout('cards')">🃏 تک‌کارتی</button>
           <button class="vseg-btn" onclick="setStudyLayout('list')">📋 لیست</button>
         </div>
-        <div class="sc-mini-acts">
+        <div class="sc-mini-acts lp-actions">
+          <button class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderPackDetail()" aria-pressed="${!!state.quizMask}" aria-label="پنهان کردن معنی" title="مخفی‌کردن معنی کلمه و ترجمهٔ جمله">👁️</button>
+          <button class="sc-pill-btn" onclick="startDeckReview('${esc(state.activePack)}')" title="آزمون لایتنر این درس">🎯 آزمون</button>
+          <details class="lp-audio"><summary aria-label="تنظیم و دانلود صدا" title="تنظیم و دانلود صدا">•••</summary>
+          <div class="lp-audio-opts">
           <button id="scAutoBtn" class="sc-pill-btn ${prefs.cardAutoAudio!==false?'on':''}" onclick="toggleCardAutoAudio()">${prefs.cardAutoAudio!==false?'🔊 خودکار':'🔇 بی‌صدا'}</button>
           ${renderSpeedPillHtml()}
-          <button class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderPackDetail()" title="مخفی‌کردن معنی کلمه و ترجمهٔ جمله">👁️</button>
           <button id="packAudioBtn" class="sc-pill-btn dl-pill" onclick="startBatchAudio('${esc(state.activePack)}')">📥 دانلود صوت درس</button>
-          <button class="sc-pill-btn" onclick="startDeckReview('${esc(state.activePack)}')" title="آزمون لایتنر این درس">🎯 آزمون</button>
+          </div></details>
         </div>
       </div>
-      <div class="sc-filter-row">
-        ${chipDef.map(([k,lbl])=>`<button class="chip ${state.packFilter===k?'active':''}" onclick="state.packFilter='${k}';state.scDone=false;setPackIdx('${esc(state.activePack)}',0);renderPackDetail();if(prefs.cardAutoAudio!==false)scheduleCardAutoSpeak(120)">${lbl}</button>`).join('')}
-        <button class="chip ${state.onlyUnmastered?'active':''}" onclick="state.onlyUnmastered=!state.onlyUnmastered;state.scDone=false;setPackIdx('${esc(state.activePack)}',0);renderPackDetail();if(prefs.cardAutoAudio!==false)scheduleCardAutoSpeak(120)">🎯 یادنگرفته</button>
+      <div class="lp-filters">
+        ${packSelect(chipDef)}
+        <button aria-pressed="${!!state.onlyUnmastered}" class="chip ${state.onlyUnmastered?'active':''}" onclick="state.onlyUnmastered=!state.onlyUnmastered;state.scDone=false;setPackIdx('${esc(state.activePack)}',0);renderPackDetail();if(prefs.cardAutoAudio!==false)scheduleCardAutoSpeak(120)">🎯 یادنگرفته</button>
       </div>
     </div>`;
 
-    html += renderSingleCardStage(filtered, title, st.pct);
+    html += renderLessonTopic()+renderSingleCardStage(filtered, title, st.pct);
     document.getElementById('appView').innerHTML=html;
     attachSingleCardSwipe();
     updatePackAudioBtnLive();
@@ -3210,7 +3229,7 @@ function renderPackDetail(){
         <button class="pb-btn" onclick="startDeckReview('${esc(state.activePack)}')">🃏 مرور</button>
       </div>
     </div>
-    <div class="chips-row">${chipDef.map(([k,lbl])=>`<button class="chip ${state.packFilter===k?'active':''}" onclick="state.packFilter='${k}';state.limit=60;renderPackDetail()">${lbl}</button>`).join('')}</div>
+    ${packSelect(chipDef)}
     <div class="lesson-tools">
       <div class="view-seg">
         <button class="vseg-btn" onclick="setStudyLayout('cards')">🃏 تک‌کارتی</button>
@@ -3223,6 +3242,7 @@ function renderPackDetail(){
     </div>
   </div>`;
 
+  html+=renderLessonTopic();
   if(!filtered.length){
     html+=`<div class="empty-state">${state.onlyUnmastered?'🎉 آفرین! همهٔ واژگان این بخش را بلدی.':'موردی در این دسته وجود ندارد.'}</div>`;
   }else{
@@ -3330,7 +3350,7 @@ function getDeepSearchMeta(x){
   if(x.pl && !/بدون جمع|نام خاص|معمولاً/.test(x.pl)) plRaw=String(x.pl);
   const plN=normSearchStr(plRaw);
   const plL=plRaw.toLowerCase();
-  const fParts=[];
+  const fParts=x.k==='adj'?[x.ac||'',x.as||'']:[];
   if(x.k==='verb'){
     [x.vp, x.vpr, x.vpe, x.vpt, x.vpf, x.vk1, x.vk2, x.vk2p, x.vimp].forEach(val=>{
       if(val) fParts.push(String(val).replace(/(?:^|[؛·,;]\s*)(?:ich|du|er\/sie\/es|er\/sie|wir|ihr|sie\/Sie|Sie)\s*:\s*/gi, ' '));
@@ -3360,7 +3380,7 @@ function matchDeepFast(x, qL, qN, isFa){
       return {rank:5, len:deM.cLen, isLong:deM.isLong, badge:'جمع', badgeCls:''};
     }
     if(dm.fN && (dm.fL.includes(qL) || dm.fN.includes(qN))){
-      return {rank:6, len:deM.cLen, isLong:deM.isLong, badge:'صرف فعل', badgeCls:''};
+      return {rank:6, len:deM.cLen, isLong:deM.isLong, badge:x.k==='adj'?'مقایسه':'صرف فعل', badgeCls:''};
     }
     if(dm.exN && (dm.exL.includes(qL) || dm.exN.includes(qN))){
       return {rank:7, len:deM.cLen, isLong:deM.isLong, badge:'در مثال', badgeCls:'ex'};
@@ -3373,6 +3393,7 @@ function matchDeepFast(x, qL, qN, isFa){
       return {rank:7, len:String(x.exf||'').length, isLong:0, badge:'در مثال', badgeCls:'ex'};
     }
   }
+  if(linkedUsage(x,qN))return {rank:8,len:x.lm.length,isLong:0,badge:'در کاربرد',badgeCls:'ex'};
   return null;
 }
 
@@ -3594,7 +3615,7 @@ function renderVerbsTab(){
   sanitizeB2State();
   const allV=getCachedVerbs();
   document.getElementById('topTitle').textContent=`⚡ مرکز افعال ${activeLevel} (${faNum(allV.length)} فعل)`;
-  document.getElementById('topSub').textContent=prefs.showB2Grammar?'جست‌وجو + فیلترهای B2، صرف ۵زمانه، امری، التزامی و مجهول':'جست‌وجو از ابتدای فعل + صرف ۶شخصی ۳زمانه';
+  document.getElementById('topSub').textContent=prefs.showB2Grammar?'جست‌وجو + فیلترهای B2، ۵ جدول صرف، امری، التزامی و مجهول':'جست‌وجو از ابتدای فعل + صرف ۶شخصی ۳زمانه';
 
   const baseFiltered=(state.verbFilter==='all')?allV:allV.filter(x=>{
     const f=state.verbFilter;
@@ -3605,7 +3626,8 @@ function renderVerbsTab(){
     return (x.vtg||[]).includes(f);
   });
   const q=state.verbQuery.trim();
-  const filteredMeta=sortPrefixMatchesWithMeta(baseFiltered, q, true, searchDeep);
+  let filteredMeta=sortPrefixMatchesWithMeta(baseFiltered, q, true, searchDeep);
+  if(!filteredMeta.length&&!searchDeep&&q.length>=2)filteredMeta=sortPrefixMatchesWithMeta(baseFiltered,q,true,true);
   const filtered=filteredMeta.map(m=>m.x);
 
   const hasModal=allV.some(x=>(x.vtg||[]).includes('وجهی'));
@@ -3644,7 +3666,7 @@ function renderVerbsTab(){
             <div class="sc-mini-acts">
               <button id="scAutoBtn" class="sc-pill-btn ${prefs.cardAutoAudio!==false?'on':''}" onclick="toggleCardAutoAudio()">${prefs.cardAutoAudio!==false?'🔊 خودکار':'🔇 بی‌صدا'}</button>
               ${renderSpeedPillHtml()}
-              <button id="vcMaskBtn" class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderVerbsTab()" title="مخفی‌کردن معنی کلمه و ترجمهٔ جمله">👁️</button>
+              <button id="vcMaskBtn" class="sc-pill-btn ${state.quizMask?'mask-on':''}" onclick="state.quizMask=!state.quizMask;renderVerbsTab()" aria-pressed="${!!state.quizMask}" aria-label="پنهان کردن معنی" title="مخفی‌کردن معنی کلمه و ترجمهٔ جمله">👁️</button>
               <button class="sc-pill-btn dl-pill" onclick="startBatchAudio('verbs')">📥 دانلود صوت افعال</button>
               <button class="sc-pill-btn" onclick="startDeckReview('verbs')">🎯 آزمون</button>
             </div>
@@ -3814,6 +3836,10 @@ function findTokenMatchInSentence(sent, candidate, allowStem=false){
 }
 
 function buildClozeData(x){
+  if(x?.gapText && x.ex?.includes(x.gapText)){
+    const start=x.ex.indexOf(x.gapText);
+    return {before:x.ex.slice(0,start),answer:x.gapText,after:x.ex.slice(start+x.gapText.length)};
+  }
   const sent=String(x?.ex||'').trim();
   if(!sent) return null;
   const lmRaw=String(x.lm||'').trim();
@@ -3882,7 +3908,7 @@ function getOrBuildCloze(s){
 }
 
 function normClozeAns(str){
-  return String(str||'').trim()
+  return String(str||'').replace(/[’‘ʼ]/g, String.fromCharCode(39)).trim()
     .replace(/^[.,!?;:„“"«»()\s]+|[.,!?;:„“"«»()\s]+$/g,'')
     .replace(/\s+/g,' ');
 }
@@ -3914,6 +3940,7 @@ function undoLastReview(){
   if(!s || !s.history || !s.history.length) return;
   stopAudio();
   const h=s.history.pop();
+  undoPractice(h);
   if(h.reinsertedAt>=0 && s.queue[h.reinsertedAt]?.id===h.curId){
     s.queue.splice(h.reinsertedAt, 1);
   }
@@ -3925,6 +3952,7 @@ function undoLastReview(){
   saveStats();
   LEVEL_SUM_CACHE[activeLevel]=null;
   s.idx=h.idx;
+  if(s.practice) s.mode=s.queue[s.idx]._practiceMode;
   s.rightCnt=h.prevRight;
   s.againCnt=h.prevAgain;
   s.done=false;
@@ -4006,6 +4034,7 @@ function submitClozeAnswer(forceReveal=false){
   s.clozeInput=userNorm;
   s.clozeState=status;
   s.clozeNote=note;
+  recordPractice(s,cur,!ok);
   updateItemProgress(cur, ok?'good':'again');
   if(ok) s.rightCnt++;
   else{
@@ -4028,24 +4057,22 @@ function submitClozeAnswer(forceReveal=false){
 const TYPED_MODES=['plural','verbform','dictation','order'];
 const VF_LABEL={pf:'Perfekt (er/sie/es) · با haben یا sein', du:'زمان حال · du', er:'زمان حال · er/sie/es'};
 function deAnswerNorm(v){
-  return String(v||'').toLowerCase().replace(/[.!?,]/g,' ').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/\s+/g,' ').trim();
+  return String(v||'').replace(/[’‘ʼ]/g, String.fromCharCode(39)).toLowerCase().replace(/[.!?,]/g,' ').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/\s+/g,' ').trim();
 }
 function pluralAnswers(x){
   if(x.a==='pl' || /ohne Plural|فقط جمع|مفرد|در معنی انواع/.test(x.pl||'')) return [];
   const raw=String(x.pl||'').replace(/\([^)]*\)/g,'').trim();
   if(!/^(die\s+)?[A-Za-zÄÖÜäöüé]/.test(raw)) return [];
-  return raw.split(/[\/;؛]/).map(p=>p.trim().replace(/^die\s+/,'')).filter(p=>/^[A-Za-zÄÖÜäöüé][A-Za-zÄÖÜäöüéß-]*$/.test(p));
+  return raw.split(/[\/;؛]/).map(p=>p.trim().replace(/^(auch|selten|ausgeschrieben):\s*/i,'').replace(/^die\s+/,'')).filter(p=>/^[A-Za-zÄÖÜäöüé][A-Za-zÄÖÜäöüéß-]*$/.test(p));
 }
 function formAnswers(raw){
   const v=String(raw||'').trim();
   if(!v || v==='—') return [];
   const out=[v.replace(/\s*\([^)]*\)/g,'').trim()];
-  // "hat/ist gefahren" -> both auxiliaries
-  const m=out[0].match(/^(\S+)\/(\S+)(\s.*)$/);
-  if(m) return [m[1]+m[3], m[2]+m[3]];
-  const one=out[0].match(/^(\S+)\/(\S+)$/);
-  if(one) return [one[1], one[2]];
-  return out.filter(Boolean);
+
+  // Expand alternatives within a phrase, including auxiliaries, participles and pronouns.
+  const forms=out[0].split(/\s+/).reduce((acc,w)=>acc.flatMap(a=>w.split('/').filter(Boolean).map(b=>(a+' '+b).trim())),['']);
+  return Array.from(new Set(forms.filter(Boolean)));
 }
 // ---- v4.3: dictation and sentence ordering ----
 const LOWER_FIRST=new Set(['Der','Die','Das','Den','Dem','Ein','Eine','Einen','Ich','Du','Er','Es','Wir','Am','Im','In','An','Auf','Bitte','Heute','Morgen','Mein','Meine','Dieser','Diese','Dieses','Wann','Wo','Was','Wie','Wer','Warum','Kannst','Können','Hast','Bist','Nach','Mit','Für','Um','Zum','Zur','Bei','Von']);
@@ -4154,7 +4181,7 @@ function submitTypedAnswer(forceReveal=false, accept=false){
     showToast('پاسخ را تایپ کن یا «نمی‌دانم» را بزن', '✏️ تمرین', 't-tts', 1400);
     return;
   }
-  const strip=v=>deAnswerNorm(v).replace(cur._form==='pl'?/^die /:/^(du|er|sie|es) /,'');
+  const strip=v=>deAnswerNorm(v).replace(cur._form==='pl'?/^die /:cur._form==='du'?/^du /:cur._ans?.some(a=>a.startsWith('es '))?/^es /:/^(er|sie|es) /,'');
   let ok;
   if(cur._form==='so'){
     const toks=sentTokens(cur.ex), pick=s.orderPick||[];
@@ -4163,14 +4190,16 @@ function submitTypedAnswer(forceReveal=false, accept=false){
   }else if(cur._form==='ds'){
     ok=!forceReveal && dictNorm(raw)===dictNorm(cur.ex);
   }else if(cur._form==='dw'){
-    ok=!forceReveal && deAnswerNorm(raw).replace(/^(der|die|das) /,'')===deAnswerNorm(cur.lm);
+    const entered=deAnswerNorm(raw), expected=deAnswerNorm(cur.lm);
+    ok=!forceReveal && (entered===expected || (cur.k==='noun' && ['der','die','das'].includes(cur.a) && entered===cur.a+' '+expected));
   }else{
-    ok=!forceReveal && cur._ans.some(a=>deAnswerNorm(a)===strip(raw));
+    ok=!forceReveal && cur._ans.some(a=>strip(a)===strip(raw));
   }
   const insertAt=ok?-1:Math.min(s.queue.length, s.idx+4);
   pushUndoSnapshot(s, cur, insertAt);
   s.typedInput=raw;
   s.typed=ok?'ok':(forceReveal?'rev':'bad');
+  recordPractice(s,cur,!ok);
   updateItemProgress(cur, ok?'good':'again');
   if(ok) s.rightCnt++;
   else{ s.againCnt++; s.queue.splice(insertAt, 0, cur); }
@@ -4180,7 +4209,7 @@ function renderTypedCard(s, cur, packBadge, boxLbl){
   const isPl=cur._form==='pl';
   const st=s.typed;
   const shown=cur._ans.map(a=>isPl?'die '+a:a).join(' / ');
-  const say=isPl?'die '+cur._ans[0]:(cur._form==='pf'?'er ':(cur._form==='du'?'du ':'er '))+cur._ans[0];
+  const say=isPl?'die '+cur._ans[0]:/^es /.test(cur._ans[0])?cur._ans[0]:(cur._form==='du'?'du ':'er ')+cur._ans[0];
   return `
     <div class="fc-meta-row"><span class="fc-badge">${packBadge} · ${isPl?'جمع اسم':'شکل فعل'}</span><span class="fc-box-tag">${boxLbl}</span></div>
     <div class="fc-front" style="cursor:default">
@@ -4291,10 +4320,14 @@ function startFlashcardSession(){
     return;
   }
   const size=state.revSize===0?cand.length:Math.min(state.revSize, cand.length);
+  beginReviewQueue(cand.slice(0,size),state.revMode,getDeckTitle(state.revDeck));
+}
+function beginReviewQueue(queue,mode,deckTitle,practice=''){
+  window.scrollTo(0,0);
   state.session={
-    queue:cand.slice(0, size),
+    queue,practice,
     idx:0,
-    totalInit:size,
+    totalInit:queue.length,
     flipped:false,
     artPicked:null,
     prepPicked:null,
@@ -4308,8 +4341,7 @@ function startFlashcardSession(){
     rightCnt:0,
     againCnt:0,
     done:false,
-    mode:state.revMode,
-    deckTitle:getDeckTitle(state.revDeck)
+    mode,deckTitle
   };
   renderReviewTab();
   autoSpeakFlashcardFront();
@@ -4338,7 +4370,7 @@ function autoSpeakFlashcardFront(){
 
 function flipFlashcard(){
   const s=state.session;
-  if(!s || s.done || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze' || TYPED_MODES.includes(s.mode) || s.flipped) return;
+  if(!s || s.done || s.mode==='grammar' || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze' || TYPED_MODES.includes(s.mode) || s.flipped) return;
   s.flipped=true;
   renderActiveSession();
   const cur=s.queue[s.idx];
@@ -4361,6 +4393,7 @@ function rateFlashcard(grade){
   if(!cur) return;
   const insertAt=(grade==='again')?Math.min(s.queue.length, s.idx+4):-1;
   pushUndoSnapshot(s, cur, insertAt);
+  recordPractice(s,cur,grade==='again');
   updateItemProgress(cur, grade);
   if(grade==='again'){
     s.againCnt++;
@@ -4369,6 +4402,7 @@ function rateFlashcard(grade){
     s.rightCnt++;
   }
   s.idx++;
+  s.typed=null;s.orderPick=[];s.clozeData=null;s.clozeState=null;s.clozeInput='';s.clozeNote='';s.clozeHintLvl=0;s.clozeShowMn=false;
   s.flipped=false;
   s.artPicked=null;
   s.prepPicked=null;
@@ -4390,6 +4424,7 @@ function pickArticleChoice(choice){
   const ok=(choice===cur.a);
   const insertAt=ok?-1:Math.min(s.queue.length, s.idx+4);
   pushUndoSnapshot(s, cur, insertAt);
+  recordPractice(s,cur,!ok);
   updateItemProgress(cur, ok?'good':'again');
   if(ok) s.rightCnt++;
   else{
@@ -4417,6 +4452,7 @@ function pickPrepChoice(choice){
   const ok=(choice===cur.gt);
   const insertAt=ok?-1:Math.min(s.queue.length, s.idx+4);
   pushUndoSnapshot(s, cur, insertAt);
+  recordPractice(s,cur,!ok);
   updateItemProgress(cur, ok?'good':'again');
   if(ok) s.rightCnt++;
   else{
@@ -4471,7 +4507,7 @@ function renderReviewDashboard(){
     if(p && p.box>=1){
       const b=Math.min(5, Math.max(1, p.box));
       boxes[b]++;
-      if(b<5 && (p.next||0)<=now) dueCnt++;
+      if((p.next||0)<=now) dueCnt++;
     }
   }
   const candCount=getDeckCandidates(state.revDeck, state.revMode).length;
@@ -4495,23 +4531,11 @@ function renderReviewDashboard(){
     cfg.optionalExtras.forEach(opt=>deckOptions.push([opt.pk, opt.deckLabel]));
   }
 
-  const b2ModesHtml=prefs.showB2Grammar?`
-      <div class="b2-mode-wrap">
-        <div class="b2-mode-lbl">🎓 تمرین‌های ویژهٔ استاندارد B2</div>
-        <div class="b2-mode-grid">
-          <button class="mode-btn ${state.revMode==='prep_case'?'active':''}" onclick="selectRevMode('prep_case')">
-            <span class="mi">📘</span><b>حالت حروف اضافه</b><small>مفعولی · باواسطه · دووجهی · ملکی</small>
-          </button>
-          <button class="mode-btn ${state.revMode==='verb_b2'?'active':''}" onclick="selectRevMode('verb_b2')">
-            <span class="mi">⚡</span><b>امری و التزامی افعال</b><small>Imp. · Konj. II · Passiv</small>
-          </button>
-        </div>
-      </div>`:`<button class="b2-hint-strip" onclick="toggleB2Mode()">🎓 روشن کردن دکمهٔ B2 ← فعال‌سازی تمرین حروف اضافه و امری/التزامی افعال</button>`;
-
-  document.getElementById('appView').innerHTML=`<div class="rev-dash-grid">
+  const manual=document.getElementById('lp-manual')?.open;
+  document.getElementById('appView').innerHTML=`<section class="rev-card lp-quick">${dailyButton()}${renderPracticeBank()}</section><div class="rev-dash-grid">
     <section class="rev-card">
       <div class="rev-head">
-        <h3>📦 وضعیت جعبه‌های لایتنر</h3>
+        <h3>وضعیت مرور</h3>
         <span class="streak-badge">🔥 ${faNum(getDisplayStreak())} روز · امروز ${faNum(getTodayCount())}</span>
       </div>
       <div class="leitner-grid">
@@ -4525,37 +4549,10 @@ function renderReviewDashboard(){
     </section>
 
     <section class="rev-card">
-      <div class="rev-head"><h3>🎮 تنظیم جلسهٔ مرور</h3></div>
-      <div class="mode-grid cols-4">
-        <button class="mode-btn ${state.revMode==='standard'?'active':''}" onclick="selectRevMode('standard')">
-          <span class="mi">🃏</span><b>آلمانی ← فارسی</b><small>فلش‌کارت استاندارد</small>
-        </button>
-        <button class="mode-btn ${state.revMode==='article'?'active':''}" onclick="selectRevMode('article')">
-          <span class="mi">🎨</span><b>تمرین آرتیکل</b><small>der · die · das</small>
-        </button>
-        <button class="mode-btn ${state.revMode==='reverse'?'active':''}" onclick="selectRevMode('reverse')">
-          <span class="mi">🔄</span><b>فارسی ← آلمانی</b><small>یادآوری فعال</small>
-        </button>
-        <button class="mode-btn ${state.revMode==='cloze'?'active':''}" onclick="selectRevMode('cloze')">
-          <span class="mi">✏️</span><b>جای‌خالی (Cloze)</b><small>جمله و املا</small>
-        </button>
-        <button class="mode-btn ${state.revMode==='plural'?'active':''}" onclick="selectRevMode('plural')">
-          <span class="mi">👥</span><b>جمع اسم</b><small>der Mantel ← ؟</small>
-        </button>
-        <button class="mode-btn ${state.revMode==='verbform'?'active':''}" onclick="selectRevMode('verbform')">
-          <span class="mi">🔀</span><b>شکل‌های فعل</b><small>Perfekt · du · er</small>
-        </button>
-        <button class="mode-btn ${state.revMode==='dictation'?'active':''}" onclick="selectRevMode('dictation')">
-          <span class="mi">🎧</span><b>دیکته</b><small>بشنو و بنویس</small>
-        </button>
-        <button class="mode-btn ${state.revMode==='order'?'active':''}" onclick="selectRevMode('order')">
-          <span class="mi">🧩</span><b>ترتیب جمله</b><small>کلمه‌ها را بچین</small>
-        </button>
-      </div>
-      ${b2ModesHtml}
-
+      <details id="lp-manual" ${manual?'open':''}><summary>تنظیم تمرین دلخواه</summary>
+      ${reviewControls()}
       <div style="margin-top:12px;font-size:.77rem;font-weight:800;color:var(--ink2)">محدودهٔ مرور:</div>
-      <select class="deck-select" onchange="state.revDeck=this.value;renderReviewDashboard()">
+      <select class="deck-select" aria-label="محدودهٔ مرور" onchange="state.revDeck=this.value;renderReviewDashboard()">
         ${deckOptions.map(([v,lbl])=>`<option value="${v}" ${state.revDeck===v?'selected':''}>${lbl}</option>`).join('')}
       </select>
 
@@ -4575,16 +4572,18 @@ function renderReviewDashboard(){
 
       <button class="start-btn" ${startCount===0?'disabled':''} onclick="startFlashcardSession()">
         ${startCount>0?`شروع مرور (${faNum(startCount)} کارت) ←`:'کارتی در این محدوده نیست'}
-      </button>
+      </button></details>
     </section>
   </div>`;
 }
 
 function renderActiveSession(){
   const s=state.session;
+  if(s.practice&&!s.done)s.mode=s.queue[s.idx]._practiceMode;
   document.getElementById('backBtn').classList.add('show');
   document.getElementById('topTitle').textContent=s.deckTitle;
   const subMap={
+    grammar:'تمرین دوبارهٔ گرامر درس',
     article:'تمرین آرتیکل اسم‌ها (der / die / das)',
     reverse:'یادآوری فعال (فارسی ← آلمانی)',
     cloze:'تمرین جای‌خالی و املای آلمانی در جمله (Cloze)',
@@ -4611,7 +4610,7 @@ function renderActiveSession(){
           <div class="dstat"><b>${faNum(acc)}٪</b><span>دقت جلسه</span></div>
           <div class="dstat"><b>🔥 ${faNum(getDisplayStreak())}</b><span>روز پیوسته</span></div>
         </div>
-        <button class="start-btn" onclick="startFlashcardSession()">شروع دور بعدی مرور 🃏</button>
+        ${s.practice?(s.practice==='errors'&&!practiceErrors().length?'<p>همهٔ موارد این فهرست را دو بار درست پاسخ دادی.</p>':`<button class="start-btn" onclick="startPractice('${s.practice==='errors'?'errors':'daily'}')">دور بعدی تمرین</button>`):'<button class="start-btn" onclick="startFlashcardSession()">شروع دور بعدی مرور 🃏</button>'}
         ${(s.history&&s.history.length)?`<button class="btn-more" style="margin-top:9px" onclick="undoLastReview()">↩ بازگردانی آخرین کارت (واگرد)</button>`:''}
         <button class="btn-more" style="margin-top:9px" onclick="stopAudio();state.session=null;renderReviewTab()">بازگشت به داشبورد مرور</button>
       </div>
@@ -4632,7 +4631,10 @@ function renderActiveSession(){
   let cardInner='';
   let dockHtml='';
 
-  if(TYPED_MODES.includes(s.mode)){
+  if(s.mode==='grammar'){
+    cardInner=grammarReview(s,cur,packBadge);
+    dockHtml=s.typed?'<button class="fc-reveal-btn" onclick="nextArticleCard()">سؤال بعدی ←</button>':'';
+  }else if(TYPED_MODES.includes(s.mode)){
     cardInner=(s.mode==='dictation'||s.mode==='order'?renderListenOrderCard:renderTypedCard)(s, cur, packBadge, boxLbl);
     dockHtml=s.typed?`<button class="fc-reveal-btn" onclick="nextArticleCard()">کارت بعدی ←</button>`:'';
   }else if(s.mode==='article'){
@@ -4795,7 +4797,7 @@ function renderActiveSession(){
         </div>
         <div style="font-size:.95rem;font-weight:800;color:var(--brand);margin-top:6px">${escBidi(cur.mn)}</div>
         <div class="vb2-prompt-pills">
-          ${cur.vimp?'<span class="vb2-ppill">امری (du / ihr / Sie)؟</span>':''}
+          ${cur.vimp && !cur.vimp.startsWith('بدون')?'<span class="vb2-ppill">امری (du / ihr / Sie)؟</span>':''}
           <span class="vb2-ppill">التزامی ۲ (Konj. II)؟</span>
           <span class="vb2-ppill">مجهول (Passiv)؟</span>
         </div>
@@ -4863,7 +4865,7 @@ function renderActiveSession(){
     `;
   }
 
-  const isChoiceMode=(TYPED_MODES.includes(s.mode) || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze');
+  const isChoiceMode=(s.mode==='grammar'||TYPED_MODES.includes(s.mode) || s.mode==='article' || s.mode==='prep_case' || s.mode==='cloze');
   if(!isChoiceMode){
     if(!s.flipped){
       dockHtml=`<button class="fc-reveal-btn" onclick="flipFlashcard()">نمایش پاسخ 👁️</button>`;
@@ -4881,7 +4883,8 @@ function renderActiveSession(){
   if(s.mode==='article' && s.artPicked) cardExtraCls=(s.artPicked===cur.a?'ans-right':'ans-wrong');
   if(s.mode==='prep_case' && s.prepPicked) cardExtraCls=(s.prepPicked===cur.gt?'ans-right':'ans-wrong');
   if(s.mode==='cloze' && s.clozeState) cardExtraCls=(s.clozeState==='ok'?'ans-right':(s.clozeState==='bad'?'ans-wrong':''));
-  if(TYPED_MODES.includes(s.mode) && s.typed) cardExtraCls=(s.typed==='ok'?'ans-right':'ans-wrong');
+  if((s.mode==='grammar'||TYPED_MODES.includes(s.mode)) && s.typed) cardExtraCls=(s.typed==='ok'?'ans-right':'ans-wrong');
+  cardInner+=practiceHint(s,cur);
   const canUndo=!!(s.history && s.history.length);
 
   document.getElementById('appView').innerHTML=`<div class="fc-stage-wrap">
@@ -5035,13 +5038,21 @@ function renderSearchTab(){
   });
 
   const q=state.searchQuery.trim();
-  const filteredMeta=sortPrefixMatchesWithMeta(base, q, isAll, searchDeep);
+  let filteredMeta=sortPrefixMatchesWithMeta(base,q,isAll,searchDeep);
+  if(q&&/^(besser|besten|am besten|mehr|höher|hoeher|lieber)$/i.test(q)){
+    const lemma=({besser:'gut',besten:'gut','am besten':'gut',mehr:'viel',hoeher:'hoch',lieber:'gern'})[normSearchStr(q)];
+    const linked=base.find(x=>x.lm===lemma);
+    if(linked)filteredMeta.splice(1,0,{x:linked,badge:'پایهٔ مقایسه',badgeCls:''});
+    if(linked)filteredMeta=filteredMeta.filter((m,i,a)=>m.x!==linked||a.findIndex(v=>v.x===m.x)===i);
+  }
+  const fallback=q.length>=2&&!searchDeep&&!filteredMeta.length;
+  if(fallback)filteredMeta=sortPrefixMatchesWithMeta(base,q,isAll,true);
   const filtered=filteredMeta.map(m=>m.x);
 
-  document.getElementById('searchCntLbl').textContent=`${faNum(filtered.length)} نتیجه${isAll?' در ۴ سطح':` در ${activeLevel}`}${q&&searchDeep?' · گسترده':''}`;
+  document.getElementById('searchCntLbl').textContent=`${faNum(filtered.length)} نتیجه${isAll?' در ۴ سطح':` در ${activeLevel}`}${fallback?' · جست‌وجوی گستردهٔ خودکار':q&&searchDeep?' · گسترده':''}`;
   let listHtml='';
   if(!filtered.length){
-    listHtml=`<div class="empty-state">${q?`هیچ واژه‌ای برای «${esc(q)}» پیدا نشد.${!searchDeep?'<br><small>می‌توانی «جست‌وجوی گسترده» را از تنظیمات روشن کنی.</small>':''}`:'هیچ واژه‌ای با این فیلتر پیدا نشد.'}</div>`;
+    listHtml=`<div class="empty-state">${q?`هیچ واژه‌ای برای «${esc(q)}» پیدا نشد.`:'هیچ واژه‌ای با این فیلتر پیدا نشد.'}</div>`;
   }else{
     const shown=filteredMeta.slice(0, state.limit);
     const hdr=q?`نزدیک‌ترین نتایج برای «${esc(q)}»`:(isAll?'فهرست فشردهٔ کل ۴ سطح':'فهرست فشردهٔ واژگان');
@@ -5259,6 +5270,8 @@ function collectResumeSnapshot(){
     snap.session={
       qIds:s.queue.map(x=>x.id),
       qForms:s.queue.map(x=>x._form||''),
+      practice:s.practice||'',
+      qModes:s.practice?s.queue.map(x=>x._practiceMode):null,
       typed:s.typed||null,
       orderPick:s.orderPick||[],
       typedInput:s.typedInput||'',
@@ -5462,6 +5475,8 @@ async function applyResumeStateIfAny(){
   if(state.tab==='review' && snap.session && Array.isArray(snap.session.qIds)){
     const queue=snap.session.qIds.map((id,i)=>{
       const w=ID_INDEX.get(id)?.item, f=snap.session.qForms?.[i];
+      if(snap.session.qModes?.[i]==='grammar')return grammarCard(id);
+      if(snap.session.practice)return practiceItem(w,snap.session.qModes?.[i],f);
       return (w && f)?drillItems(w, snap.session.mode).find(d=>d._form===f):w;
     }).filter(Boolean);
     const idx=Number(snap.session.idx||0);
@@ -5469,6 +5484,7 @@ async function applyResumeStateIfAny(){
       state.session={
         queue,
         idx,
+        practice:snap.session.practice,
         totalInit:snap.session.totalInit||queue.length,
         flipped:!!snap.session.flipped,
         artPicked:snap.session.artPicked||null,
